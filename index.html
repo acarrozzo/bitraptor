@@ -2,17 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bit Raptor">
 <title>Bit Raptor</title>
-<meta name="claude:search" content="Bit Raptor is an original retro vertical scrolling shooter, a shoot 'em up played in the browser. Fly six missions with the mouse or arrow keys, earn credits for every kill, and spend them in the hangar on cannon upgrades, missiles, a beam weapon, shield plating and screen-clearing nova charges. Each mission has its own pixel art look, from 16-bit shaded terrain to 1-bit black and white and glowing neon outlines, and the look can be switched at any time.">
+<meta name="claude:search" content="Bit Raptor is an original retro vertical scrolling shooter, a shoot 'em up played in the browser on a computer or a phone. Fly six missions with the mouse, the arrow keys or a finger, earn credits for every kill, and spend them in the hangar on cannon upgrades, missiles, a beam weapon, shield plating and screen-clearing nova charges. Each mission has its own pixel art look, from 16-bit shaded terrain to 1-bit black and white and glowing neon outlines, and the look can be switched at any time.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500&family=Silkscreen:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Layout: one arcade monitor centred in the frame, with a single strip of key hints under it.
+     On a touch device the monitor runs edge to edge and a deck of buttons replaces the hints:
+     under the screen when the device is upright, either side of it when turned sideways.
      Everything else, menus included, is drawn inside the game screen. Single dark theme by choice. */
   --ink:#07080b;
+  --deck:#11131a;
   --rule:#272b36;
   --bone:#e9e3d3;
   --ash:#9397a4;
@@ -23,8 +31,11 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--ink);color:var(--bone);font-family:var(--body);display:flex;flex-direction:column;overflow:hidden}
-.stage{flex:1;min-height:260px;display:grid;place-items:center;padding:12px}
+html{overflow:hidden}
+body{background:var(--ink);color:var(--bone);font-family:var(--body);height:100dvh;overflow:hidden;overscroll-behavior:none;
+  display:grid;grid-template:"stage" minmax(0,1fr) "keys" auto / minmax(0,1fr);
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.stage{grid-area:stage;min-width:0;min-height:0;display:grid;place-items:center;padding:12px}
 .tube{position:relative;flex:none;width:320px;height:224px;box-shadow:0 0 0 1px var(--rule)}
 .view{display:block;width:100%;height:100%;image-rendering:pixelated;outline:none;touch-action:none}
 .view:focus-visible{box-shadow:0 0 0 2px var(--ember)}
@@ -37,18 +48,79 @@ body{background:var(--ink);color:var(--bone);font-family:var(--body);display:fle
 .bloom{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:blur(calc(var(--s)*1.5px)) brightness(1.25);mix-blend-mode:screen;opacity:.85}
 .has-bloom .bloom{display:block}
 .nofx .fx,.nofx .bloom{display:none}
-.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin:0;padding:9px 16px 12px;border-top:1px solid var(--rule);font-size:15px;line-height:1.3;color:var(--ash);list-style:none}
+.keys{grid-area:keys;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin:0;padding:9px 16px 12px;border-top:1px solid var(--rule);font-size:15px;line-height:1.3;color:var(--ash);list-style:none}
 .keys b{font-family:var(--display);font-weight:400;font-size:11px;letter-spacing:.05em;color:var(--bone);margin-right:6px}
+
+/* a narrow window gives the screen every pixel of width */
+@media (max-width:619px){.stage{padding:0}.tube{box-shadow:none}}
+
+/* touch deck */
+.pad{display:none;min-width:0;min-height:0;padding:14px;align-items:flex-end}
+.pad-a{grid-area:a;justify-content:flex-start}
+.pad-b{grid-area:b;justify-content:flex-end}
+.set{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.pad-b .set{justify-content:flex-end}
+.pb{font-family:var(--display);font-size:13px;letter-spacing:.06em;line-height:1;color:var(--bone);background:var(--deck);border:1px solid var(--rule);border-radius:0;
+  min-width:66px;height:54px;margin:0;padding:0 12px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;touch-action:none}
+.pb.big{min-width:100px;height:72px;border-color:var(--ash)}
+.pb.on{background:var(--ember);border-color:var(--ember);color:var(--ink)}
+.pb[aria-disabled="true"]{opacity:.32}
+.pb svg{display:block;width:21px;height:12px;fill:currentColor;shape-rendering:crispEdges;pointer-events:none}
+.dpad{display:grid;grid-template-columns:repeat(2,54px);gap:6px}
+.dpad .pb{min-width:0;height:48px;padding:0}
+.dpad .up,.dpad .down{grid-column:1 / -1}
+.dpad .left svg{transform:rotate(-90deg)}
+.dpad .right svg{transform:rotate(90deg)}
+.dpad .down svg{transform:rotate(180deg)}
+.playing .set.menu,html:not(.playing) .set.fly{display:none}
+.hint{display:none;grid-row:a;grid-column:a-start / b-end;align-self:start;justify-self:center;margin:26px 0 0;font-family:var(--display);font-size:11px;letter-spacing:.1em;color:var(--ash);pointer-events:none}
+.touch.playing:not(.land) .hint{display:block}
+
+.touch body{grid-template:"stage stage" auto "a b" minmax(0,1fr) / minmax(0,1fr) minmax(0,1fr);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.touch .stage{padding:0}
+.touch .tube{box-shadow:none}
+.touch:not(.playing) .view{cursor:pointer}
+.touch .keys{display:none}
+.touch .pad{display:flex;border-top:1px solid var(--rule)}
+.touch.land body{grid-template:"a stage b" minmax(0,1fr) / minmax(0,1fr) auto minmax(0,1fr)}
+.land .pad{padding:8px;border-top:0;flex-direction:column;justify-content:center;align-items:center}
+.land .set{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+.land .pb{min-width:90px;height:46px;padding:0 6px}
+.land .pb.big{height:66px}
+.land .dpad{grid-template-columns:repeat(2,42px)}
+.land .dpad .pb{min-width:0;height:44px}
 </style>
 </head>
 <body>
+<div class="pad pad-a">
+  <div class="set menu dpad">
+    <button type="button" class="pb up" tabindex="-1" data-act="up" aria-label="Up"><svg viewBox="0 0 7 4" aria-hidden="true"><path d="M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z"/></svg></button>
+    <button type="button" class="pb left" tabindex="-1" data-act="left" aria-label="Previous tab"><svg viewBox="0 0 7 4" aria-hidden="true"><path d="M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z"/></svg></button>
+    <button type="button" class="pb right" tabindex="-1" data-act="right" aria-label="Next tab"><svg viewBox="0 0 7 4" aria-hidden="true"><path d="M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z"/></svg></button>
+    <button type="button" class="pb down" tabindex="-1" data-act="down" aria-label="Down"><svg viewBox="0 0 7 4" aria-hidden="true"><path d="M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z"/></svg></button>
+  </div>
+  <div class="set fly">
+    <button type="button" class="pb" tabindex="-1" data-act="pause">PAUSE</button>
+    <button type="button" class="pb" tabindex="-1" data-act="swap">SWAP</button>
+  </div>
+</div>
 <main class="stage" id="stage">
   <div class="tube fx-scan" id="tube">
-    <canvas class="view" id="view" width="320" height="224" tabindex="0" aria-label="Bit Raptor game screen. Click to play."></canvas>
+    <canvas class="view" id="view" width="320" height="224" tabindex="0" aria-label="Bit Raptor game screen. Click or tap to play."></canvas>
     <canvas class="bloom" id="bloom" width="320" height="224" aria-hidden="true"></canvas>
     <div class="fx"></div>
   </div>
 </main>
+<div class="pad pad-b">
+  <div class="set menu">
+    <button type="button" class="pb" tabindex="-1" data-act="back">BACK</button>
+    <button type="button" class="pb big" tabindex="-1" data-act="ok">OK</button>
+  </div>
+  <div class="set fly">
+    <button type="button" class="pb big" tabindex="-1" data-act="nova">NOVA</button>
+  </div>
+</div>
+<p class="hint" aria-hidden="true">DRAG ANYWHERE TO FLY</p>
 <ul class="keys" aria-label="Controls">
   <li><b>MOUSE / ARROWS</b>fly</li>
   <li><b>X</b>swap weapon</li>

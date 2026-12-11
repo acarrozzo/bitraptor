@@ -8,8 +8,9 @@ const MUSIC = { title: '', hangar: '', mission: '', special: '', boss: '' };
 
 /* Each sound is a list of layers:
    w wave: p12 p25 pulse duty, sq square, tri, saw, sin, fm, n noise, nm metallic noise, wn white noise
-   f Hz or [from, to] · seq [notes] with step seconds · t delay · d length · v volume · hold fraction held before decay
-   fm: r modulator ratio, i [index from, to] · lp [from, to] low-pass sweep · dist 0..1 drive
+   f Hz or [from, to] · seq [notes] with step seconds · t delay · d length · v volume · a attack seconds · hold fraction held before decay
+   fm: r modulator ratio, i [index from, to] · lp, hp [from, to] low-pass and high-pass sweeps · bp [from, to] band-pass sweep with q
+   dist 0..1 drive · bits bit depth, for a crushed lo-fi edge
    The voice named beside each one is the sound lab voice it was picked from. */
 const SOUNDS = {
   shot: [{ w: 'p25', f: [1500, 520], d: 0.045, v: 0.16 }],                                                                         // PULSE
@@ -29,7 +30,8 @@ const SOUNDS = {
   no: [{ w: 'saw', f: [110, 70], d: 0.2, v: 0.3, dist: 0.9 }],                                                                     // CRUNCH
   buy: [523, 659, 784, 1047].map((f, i) => ({ w: 'sq', f, t: i * 0.06, d: 0.07, v: 0.2 })),                                        // CURRENT
 };
-/* Sound lab tuning, when a pick comes with any: p pitch in semitones, l length %, v volume %. Example: shot: { p: 3, l: 80 } */
+/* Sound lab tuning, when a pick comes with any: p pitch in semitones, l length %, v volume %,
+   r vary: each play is detuned at random by up to this many semitones, so a repeated sound never lands twice the same. Example: shot: { p: 3, l: 80, r: 0.5 } */
 const SOUND_TUNE = {};
 /* Overall effects level. 0.42 matches the sound lab at its default master volume. */
 const SFX_LEVEL = 0.42;
@@ -72,12 +74,19 @@ const Sfx = (() => {
     for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * g) / Math.tanh(g); }
     return curves[k] = c;
   }
+  function crush(bits) {
+    const key = 'b' + bits; if (curves[key]) return curves[key];
+    const n = 2048, c = new Float32Array(n), lv = Math.pow(2, bits) - 1;
+    for (let i = 0; i < n; i++) c[i] = Math.round(i / (n - 1) * lv) / lv * 2 - 1;
+    return curves[key] = c;
+  }
+  const hz = f => Math.max(30, Math.min(20000, f));
   function layer(v, m, t0) {
     const t = t0 + (v.t || 0) * m.len, seq = v.seq, step = (v.step || 0.05) * m.len;
     const d = (v.d != null ? v.d : seq.length * (v.step || 0.05)) * m.len;
     const peak = Math.max(0.0001, (v.v || 0.2) * m.vol), end = t + d;
     const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.003);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + Math.min(d * 0.5, v.a ? v.a * m.len : 0.003));
     if (seq) g.gain.setValueAtTime(peak, end - Math.min(d * 0.4, 0.12 * m.len));
     else if (v.hold) g.gain.setValueAtTime(peak, t + d * v.hold);
     g.gain.exponentialRampToValueAtTime(0.0001, end);
@@ -102,19 +111,24 @@ const Sfx = (() => {
       }
     }
     let out = src;
-    if (v.lp) {
-      const f = ac.createBiquadFilter(); f.type = 'lowpass';
-      f.frequency.setValueAtTime(Math.min(20000, v.lp[0] * m.pitch), t); f.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(20000, v.lp[1] * m.pitch)), end);
+    const sweep = (type, fr, q) => {
+      const f = ac.createBiquadFilter(); f.type = type; if (q) f.Q.value = q;
+      f.frequency.setValueAtTime(hz(fr[0] * m.pitch), t); f.frequency.exponentialRampToValueAtTime(hz(fr[1] * m.pitch), end);
       out.connect(f); out = f;
-    }
+    };
+    if (v.lp) sweep('lowpass', v.lp);
+    if (v.hp) sweep('highpass', v.hp);
+    if (v.bp) sweep('bandpass', v.bp, v.q || 1.2);
     if (v.dist) { const ws = ac.createWaveShaper(); ws.curve = drive(v.dist); out.connect(ws); out = ws; }
+    if (v.bits) { const ws = ac.createWaveShaper(); ws.curve = crush(v.bits); out.connect(ws); out = ws; }
     out.connect(g); g.connect(master); src.start(t); src.stop(end + 0.05);
   }
   /* gap is the least time, in ms, between two plays of the same sound, so rapid fire doesn't pile up */
   function play(id, gap) {
     if (!ac || muted) return;
     if (gap) { const n = performance.now(); if (last[id] && n - last[id] < gap) return; last[id] = n; }
-    const tn = SOUND_TUNE[id] || {}, m = { pitch: Math.pow(2, (tn.p || 0) / 12), len: (tn.l || 100) / 100, vol: (tn.v == null ? 100 : tn.v) / 100 };
+    const tn = SOUND_TUNE[id] || {}, semis = (tn.p || 0) + (tn.r ? (Math.random() * 2 - 1) * tn.r : 0);
+    const m = { pitch: Math.pow(2, semis / 12), len: (tn.l || 100) / 100, vol: (tn.v == null ? 100 : tn.v) / 100 };
     const t0 = ac.currentTime + 0.01;
     try { for (const v of SOUNDS[id]) layer(v, m, t0); } catch (e) { /* a sound that fails to build should never stop the game */ }
   }

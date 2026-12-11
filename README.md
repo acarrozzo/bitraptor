@@ -7,7 +7,7 @@ An original retro vertical scrolling shooter that runs in the browser. Plain HTM
 | Path | What it is |
 |---|---|
 | `index.html`, `js/` | The game. Chapter One has six missions, six bosses, a hangar shop and a look switcher. |
-| `sound-lab/` | A page for auditioning every sound effect in four synth voices and tuning pitch, length and volume. |
+| `sound-lab/` | A page for auditioning every sound effect in several synth voices (sixteen each for the cannon and the explosions) and tuning pitch, length, volume and shot-to-shot variation. |
 | `style-options/` | The visual style mixer: five detail styles crossed with six palettes, on a live scene. |
 
 The game sits at the top of the repo so that a static host serves it at the site's home address, with the two tools at `/sound-lab/` and `/style-options/`.
@@ -36,6 +36,19 @@ python3 -m http.server 8791
 
 Progress is saved in the browser's local storage.
 
+### On a phone or tablet
+
+A touch device gets an edge-to-edge screen and a deck of buttons: under the screen when the device is upright, either side of it when turned sideways. Sideways gives the bigger picture.
+
+| Touch | Action |
+|---|---|
+| Drag anywhere, on the screen or off it | Fly. The ship moves with the finger from wherever it lands, so the finger never has to cover it. |
+| NOVA, SWAP, PAUSE | The same as B, X and Esc |
+| Arrows, OK, BACK | Work the menus |
+| Tap a menu row | Picks it. A second tap, or OK, acts on it. The LAUNCH and BUY buttons act at once. |
+
+Setup has a FULL SCREEN row in browsers that allow it. To try the touch layout with a mouse, add `?touch` to the address.
+
 ## Where to change things
 
 All of it lives in `js/`.
@@ -55,4 +68,4 @@ The game has slots for title, hangar, mission, special and boss tracks, and they
 
 ## Sound effects
 
-Effects are synthesized at run time by a small layered synth, the same one the sound lab uses. To change one, pick and tune it in `sound-lab/`, then copy its layers into `SOUNDS` in `js/audio.js`.
+Effects are synthesized at run time by a small layered synth, the same one the sound lab uses. To change one, pick and tune it in `sound-lab/`, then copy its layers into `SOUNDS` in `js/audio.js`, and any slider settings into `SOUND_TUNE` below it.

@@ -3,6 +3,7 @@
 (() => {
 const cv = $('view'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
 const tube = $('tube'), stage = $('stage'), bloomCtx = $('bloom').getContext('2d');
+const root = document.documentElement;
 
 /* ---------- save: progress and options live in this browser only ---------- */
 const SAVE_KEY = 'bitraptor.save.v1', OPTS_KEY = 'bitraptor.opts.v1';
@@ -34,10 +35,25 @@ const toast = s => { G.toast = { s, t: 1.8 }; };
 /* ---------- look: each mission has its own detail + palette; Setup or the hotkeys can override either half ---------- */
 const DET_IDS = [null].concat(DETAILS.map(d => d.id)), PAL_IDS = [null].concat(PALETTES.map(p => p.id));
 function lookDef() { return inFlight() ? G.cur : G.state === 'hangar' ? MISSIONS[G.sels.hangar0 || 0] : MISSIONS[0]; }
+/* Size the screen. With a mouse it sits centred at a whole-number scale. On a touch device, or in a narrow window, it runs edge to edge;
+   a touch device also keeps room for the button deck: under the screen when upright, either side of it when sideways. */
+const DECK_H = 176, DECK_W = 108;
+let touchUi = false;
 function fit() {
-  const bw = stage.clientWidth - 24, bh = stage.clientHeight - 24; if (bw <= 0 || bh <= 0) return;
-  let s = Math.min(bw / VW, bh / VH); const si = Math.floor(s); if (si >= 1 && si / s >= 0.8) s = si;
-  tube.style.width = VW * s + 'px'; tube.style.height = VH * s + 'px'; tube.style.setProperty('--s', s); tube.classList.toggle('lo', s < 2);
+  const box = touchUi ? document.body : stage, cs = getComputedStyle(box);
+  const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let bw = W, bh = H;
+  if (touchUi) { const land = W > H; root.classList.toggle('land', land); if (land) bw -= DECK_W * 2; else bh -= DECK_H; }
+  if (bw <= 0 || bh <= 0) return;
+  let s = Math.min(bw / VW, bh / VH); const si = Math.floor(s);
+  if (!touchUi && W >= 620 && si >= 1 && si / s >= 0.8) s = si;
+  tube.style.width = Math.round(VW * s) + 'px'; tube.style.height = Math.round(VH * s) + 'px'; tube.style.setProperty('--s', s); tube.classList.toggle('lo', s < 2);
+}
+function setTouch(on) { if (on === touchUi) return; touchUi = on; root.classList.toggle('touch', on); if (!on) root.classList.remove('land'); fit(); }
+const fsOk = !!(document.fullscreenEnabled && root.requestFullscreen);
+function toggleFs() {
+  Sfx.ui();
+  try { const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the browser said no */ }
 }
 function applyLook() {
   const def = lookDef(), T = theme(opts.d || def.look.d, opts.p || def.look.p);
@@ -56,13 +72,14 @@ function cycleLook(which, dir) {
 }
 function autoLook() { opts.d = opts.p = null; storeOpts(); applyLook(); lookToast(); Sfx.ui(); }
 function toggleMute() { opts.mute = !opts.mute; Sfx.setMuted(opts.mute); Music.setMuted(opts.mute); storeOpts(); if (!opts.mute) Sfx.ok(); }
-function toggleAuto() { opts.autofire = !opts.autofire; storeOpts(); Sfx.ui(); if (G.state === 'play') toast('AUTOFIRE ' + (opts.autofire ? 'ON' : 'OFF. HOLD SPACE OR CLICK')); }
+function toggleAuto() { opts.autofire = !opts.autofire; storeOpts(); Sfx.ui(); if (G.state === 'play') toast('AUTOFIRE ' + (opts.autofire ? 'ON' : touchUi ? 'OFF. TOUCH TO FIRE' : 'OFF. HOLD SPACE OR CLICK')); }
 function toggleFx() { opts.fx = !opts.fx; document.body.classList.toggle('nofx', !opts.fx); storeOpts(); Sfx.ui(); }
 
 /* ---------- flow ---------- */
 /* the item list belongs to the last drawn frame; drop it on any screen change so a fast second key press cannot hit a stale row */
 function clearUi() { ui.items = []; ui.n = 0; ui.onLR = null; ui.onBack = null; }
-function go(state) { G.state = state; stage.classList.toggle('playing', state === 'play'); for (const k in keys) delete keys[k]; G.ptr.down = false; clearUi(); }
+let dragId = null, dragX = 0, dragY = 0, lastType = 'mouse', flyTip = true;
+function go(state) { G.state = state; root.classList.toggle('playing', state === 'play'); for (const k in keys) delete keys[k]; G.ptr.down = false; dragId = null; clearUi(); }
 function goTitle() { G.mission = null; G.confirmNew = false; go('title'); }
 function goHangar() { G.mission = null; go('hangar'); }
 function newGame() {
@@ -75,6 +92,7 @@ function launch(m) {
   G.T = null; go('play'); applyLook();
   G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits });
   Sfx.ok();
+  if (touchUi && flyTip) { flyTip = false; G.toast = { s: 'DRAG ANYWHERE TO FLY', t: 3.5 }; }
 }
 function bank() { const M = G.mission; save.nova = G.lo.nova; save.active = G.lo.active; save.credits += M.stats.earned; M.shake = 0; }
 function finish(res) {
@@ -165,11 +183,13 @@ function drawTitle(U) {
   panel((VW - w) / 2, y0, w, h, U);
   rows.forEach((r, i) => menuRow(r[0], VW / 2, y0 + 5 + i * 15, w - 10, r[1], U));
   fill(0, VH - 17, VW, 17, U.bg); fill(0, VH - 17, VW, 1, U.line);
-  tinyC('ARROWS AND ENTER, OR THE MOUSE', VW / 2, VH - 10, U.dim);
+  const upright = touchUi && !root.classList.contains('land') && ((performance.now() / 3200) | 0) & 1;
+  tinyC(!touchUi ? 'ARROWS AND ENTER, OR THE MOUSE' : upright ? 'TURN SIDEWAYS FOR A BIGGER SCREEN' : 'TAP A ROW TO PICK IT, THEN OK', VW / 2, VH - 10, U.dim);
 }
 
 const TABS = ['MISSIONS', 'ARMORY', 'SETUP'];
 const FOOT = ['UP/DOWN PICK - ENTER LAUNCH - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER BUY - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER CHANGE - LEFT/RIGHT TABS - ESC TITLE'];
+const FOOT_TOUCH = ['TAP A MISSION, THEN LAUNCH', 'TAP AN ITEM, THEN BUY OR UPGRADE', 'TAP A ROW TO PICK IT, AGAIN TO CHANGE IT'];
 function setTab(i) { if (i !== G.tab) { G.tab = i; clearUi(); Sfx.ui(); } }
 function drawHangar(U) {
   dither(0, 0, VW, VH, U.bg);
@@ -185,7 +205,7 @@ function drawHangar(U) {
   panel(6, 37, 166, 165, U); panel(176, 37, 138, 165, U);
   if (G.tab === 0) tabMissions(U); else if (G.tab === 1) tabArmory(U); else tabSetup(U);
   fill(0, 206, VW, 18, U.bg); fill(0, 206, VW, 1, U.line);
-  tinyC(FOOT[G.tab], VW / 2, 213, U.dim);
+  tinyC((touchUi ? FOOT_TOUCH : FOOT)[G.tab], VW / 2, 213, U.dim);
 }
 function tabMissions(U) {
   MISSIONS.forEach((m, i) => {
@@ -222,7 +242,7 @@ function tabArmory(U) {
   const idx = getSel(), x = 181; let y = 42;
   if (idx === 0) {
     txt('SECONDARY WEAPON', x, y, U.hi); y += 12;
-    y = para('FIRES ALONGSIDE THE CANNON. PRESS X IN FLIGHT TO SWAP.', x, y, 21, U.fg) + 4;
+    y = para('FIRES ALONGSIDE THE CANNON. ' + (touchUi ? 'TAP SWAP IN FLIGHT TO CHANGE.' : 'PRESS X IN FLIGHT TO SWAP.'), x, y, 21, U.fg) + 4;
     tiny('OWNED', x, y, U.dim); y += 8;
     if (own.length) own.forEach(k => { txt(SEC_NAME[k], x, y, k === save.active ? U.hi : U.fg); y += 9; }); else txt('NONE YET', x, y, U.dim);
     if (own.length > 1) button('SWAP', 181, 183, 128, cycleEquip, U);
@@ -248,6 +268,7 @@ function tabSetup(U) {
     ['AUTOFIRE', opts.autofire ? 'ON' : 'OFF', toggleAuto],
     ['SOUND', opts.mute ? 'OFF' : 'ON', toggleMute],
   ];
+  if (fsOk) rows.push(['FULL SCREEN', document.fullscreenElement ? 'ON' : 'OFF', toggleFs]);
   rows.forEach((r, i) => {
     const y = 41 + i * 15, sel = row(9, y, 160, 14, r[2]);
     if (sel) fill(9, y, 160, 14, U.sel);
@@ -258,6 +279,7 @@ function tabSetup(U) {
   y = para('AUTO GIVES EACH MISSION ITS OWN LOOK. ANY OTHER CHOICE APPLIES TO ALL OF THEM.', x, y, 21, U.fg) + 5;
   tiny('NOW: ' + G.T.dname + ' + ' + G.T.pname, x, y, U.hi); y += 9;
   G.T.sw.forEach((c, i) => fill(x + i * 9, y, 9, 7, c)); box(x - 1, y - 1, G.T.sw.length * 9 + 2, 9, U.line); y += 14;
+  if (touchUi) return;
   tiny('ANY TIME, EVEN IN FLIGHT:', x, y, U.dim); y += 8;
   tiny('[ ]  PALETTE', x, y, U.fg); y += 7;
   tiny('- =  DETAIL', x, y, U.fg); y += 7;
@@ -339,6 +361,10 @@ function step(dt) {
     else { const s = G.toast.s, w = tinyW(s) + 10, x = Math.round((VW - w) / 2), y = G.state === 'play' ? 36 : VH - 34; fill(x, y, w, 11, U.bg); box(x, y, w, 11, U.line); tiny(s, x + 5, y + 3, U.fg); }
   }
   if (G.T.bloom) bloomCtx.drawImage(cv, 0, 0);
+  if (touchUi) {
+    dim('left', !ui.onLR); dim('right', !ui.onLR); dim('back', !ui.onBack);
+    if (G.state === 'play') { let own = 0; for (const k of SEC_ORDER) if (G.lo.sec[k] > 0) own++; dim('swap', own < 2); dim('nova', G.lo.nova <= 0); }
+  }
   Music.play(musicKey());
 }
 let last = performance.now();
@@ -347,33 +373,76 @@ function frame(now) { const dt = Math.min(0.034, Math.max(0.001, (now - last) / 
 /* ---------- input ---------- */
 const ptrPos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height }; };
 function itemAt(x, y) { for (let i = ui.items.length - 1; i >= 0; i--) { const it = ui.items[i]; if (x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h) return it; } return null; }
+/* browsers only let sound start from a key press or from the end of a click or tap */
+const wake = () => { Sfx.init(); Music.kick(); };
+const TOUCH_GAIN = 1.35; // game pixels the ship moves for each CSS pixel a finger travels
 addEventListener('pointermove', e => {
-  const q = ptrPos(e);
   if (G.state === 'play' && G.mission) {
     const I = G.mission.input;
-    if (e.pointerType === 'touch') { if (G.ptr.down) { I.x = clamp(I.x + (q.x - G.ptr.x) * 1.4, 0, VW); I.y = clamp(I.y + (q.y - G.ptr.y) * 1.4, 0, VH); I.ptr = true; } }
-    else { I.x = q.x; I.y = q.y; I.ptr = true; }
-  } else { const it = itemAt(q.x, q.y); if (it && it.k >= 0 && it.k !== getSel()) { setSel(it.k); G.confirmNew = false; } }
-  G.ptr.x = q.x; G.ptr.y = q.y;
-});
-cv.addEventListener('pointerdown', e => {
-  Sfx.init(); Music.kick(); cv.focus();
-  const q = ptrPos(e); G.ptr.x = q.x; G.ptr.y = q.y;
-  if (G.state === 'play') {
-    if (e.button === 2) G.mission.input.nova = true;
-    else { G.ptr.down = true; if (e.pointerType === 'touch') { const I = G.mission.input, p = G.mission.p; I.x = p.x; I.y = p.y; I.ptr = true; } }
-    e.preventDefault(); return;
+    if (e.pointerType === 'touch') {
+      if (e.pointerId !== dragId) return;
+      I.x = clamp(I.x + (e.clientX - dragX) * TOUCH_GAIN, 9, VW - 9); I.y = clamp(I.y + (e.clientY - dragY) * TOUCH_GAIN, 22, VH - 12); I.ptr = true;
+      dragX = e.clientX; dragY = e.clientY; return;
+    }
+    const q = ptrPos(e); I.x = q.x; I.y = q.y; I.ptr = true; G.ptr.x = q.x; G.ptr.y = q.y; return;
   }
-  if (e.button !== 0) return;
-  const it = itemAt(q.x, q.y);
-  if (it) { if (it.k >= 0) setSel(it.k); if (it.dis) Sfx.no(); else it.act(); }
+  const q = ptrPos(e); G.ptr.x = q.x; G.ptr.y = q.y;
+  if (e.pointerType === 'touch') return;
+  const it = itemAt(q.x, q.y); if (it && it.k >= 0 && it.k !== getSel()) { setSel(it.k); G.confirmNew = false; }
 });
-addEventListener('pointerup', () => { G.ptr.down = false; });
-cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointerdown', e => {
+  lastType = e.pointerType; if (e.pointerType === 'touch') setTouch(true);
+  wake();
+  if (e.target.closest && e.target.closest('.pb')) return;
+  if (e.target === cv) { cv.focus(); const q = ptrPos(e); G.ptr.x = q.x; G.ptr.y = q.y; }
+  if (G.state !== 'play') return;
+  if (e.pointerType === 'touch') {
+    /* a finger steers by dragging from wherever it lands, on the screen or off it, so it never has to cover the ship */
+    if (dragId == null) { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; G.ptr.down = true; const I = G.mission.input, p = G.mission.p; I.x = p.x; I.y = p.y; I.ptr = true; }
+    return;
+  }
+  if (e.target !== cv) return;
+  if (e.button === 2) G.mission.input.nova = true; else G.ptr.down = true;
+  e.preventDefault();
+});
+const lift = e => { wake(); if (e.pointerType !== 'touch') G.ptr.down = false; else if (e.pointerId === dragId) { dragId = null; G.ptr.down = false; } };
+addEventListener('pointerup', lift);
+addEventListener('pointercancel', lift);
+/* menus act when the click or tap ends. A finger is less exact than a mouse, so its first tap on a row only picks it; a second tap, or OK, acts. */
+cv.addEventListener('click', e => {
+  if (G.state === 'play') return;
+  const q = ptrPos(e); G.ptr.x = q.x; G.ptr.y = q.y;
+  const it = itemAt(q.x, q.y); if (!it) return;
+  const moved = it.k >= 0 && it.k !== getSel();
+  if (it.k >= 0) setSel(it.k);
+  if (moved && lastType === 'touch') { G.confirmNew = false; Sfx.ui(); return; }
+  if (it.dis) Sfx.no(); else it.act();
+});
+addEventListener('contextmenu', e => { if (touchUi || e.target === cv) e.preventDefault(); });
+
+/* ---------- touch deck: the same actions as the keys, as buttons ---------- */
+function menuMove(d) { if (!ui.n) return; setSel(mod(getSel() + d, ui.n)); G.confirmNew = false; Sfx.ui(); }
+function menuOk() { const it = ui.items.find(i => i.k === getSel()); if (it) { if (it.dis) Sfx.no(); else it.act(); } }
+const DECK = {
+  up: () => menuMove(-1), down: () => menuMove(1),
+  left: () => { if (ui.onLR) ui.onLR(-1); }, right: () => { if (ui.onLR) ui.onLR(1); },
+  ok: menuOk, back: () => { if (ui.onBack) ui.onBack(); },
+  pause, swap: swapSec, nova: () => { G.mission.input.nova = true; },
+};
+const IN_FLIGHT = { pause: 1, swap: 1, nova: 1 }, padBtn = {}, padOff = {};
+function dim(act, off) { if (padOff[act] !== off) { padOff[act] = off; padBtn[act].setAttribute('aria-disabled', off ? 'true' : 'false'); } }
+document.querySelectorAll('.pb').forEach(b => {
+  const act = b.dataset.act, fly = !!IN_FLIGHT[act]; padBtn[act] = b;
+  const run = () => { if ((G.state === 'play') !== fly) return; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); DECK[act](); };
+  /* flight buttons answer the moment they are touched; menu buttons wait for the tap to end, like the rows on the screen */
+  if (fly) b.addEventListener('pointerdown', e => { e.preventDefault(); run(); });
+  else b.addEventListener('click', () => { run(); b.blur(); });
+});
+
 const keyOf = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  Sfx.init(); Music.kick();
+  wake();
   const k = keyOf(e);
   if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ' || k === 'Tab') e.preventDefault();
   if (!e.repeat) {
@@ -393,10 +462,10 @@ addEventListener('keydown', e => {
     return;
   }
   const up = k === 'ArrowUp' || k === 'w', down = k === 'ArrowDown' || k === 's';
-  if ((up || down) && ui.n) { setSel(mod(getSel() + (down ? 1 : -1), ui.n)); G.confirmNew = false; Sfx.ui(); }
+  if (up || down) menuMove(down ? 1 : -1);
   else if ((k === 'ArrowLeft' || k === 'a') && ui.onLR) ui.onLR(-1);
   else if ((k === 'ArrowRight' || k === 'd') && ui.onLR) ui.onLR(1);
-  else if ((k === 'Enter' || k === ' ') && !e.repeat) { const it = ui.items.find(i => i.k === getSel()); if (it) { if (it.dis) Sfx.no(); else it.act(); } }
+  else if ((k === 'Enter' || k === ' ') && !e.repeat) menuOk();
   else if ((k === 'Escape' || k === 'p') && ui.onBack && !e.repeat) ui.onBack();
 });
 addEventListener('keyup', e => { delete keys[keyOf(e)]; });
@@ -409,7 +478,12 @@ function start(data) {
   if (data && data.save) { save = Object.assign(freshSave(), data.save); hasSave = true; }
   Sfx.setMuted(opts.mute); Music.setMuted(opts.mute);
   document.body.classList.toggle('nofx', !opts.fx);
-  applyLook(); fit(); new ResizeObserver(fit).observe(stage);
+  /* a phone or tablet starts with the touch layout; any other device switches to it on its first touch. Add ?touch to the address to try it with a mouse. */
+  setTouch(matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search));
+  applyLook(); fit();
+  const ro = new ResizeObserver(fit); ro.observe(stage); ro.observe(document.body);
+  addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', fit);
   requestAnimationFrame(frame);
 }
 const hotApi = window.claude && window.claude.hot;
