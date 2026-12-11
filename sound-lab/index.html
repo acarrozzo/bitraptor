@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bit Raptor sound lab</title>
+<meta name="claude:search" content="A sound effects workbench for Bit Raptor, a retro shooter. Every game sound, from cannon shots and explosions to pickups, alerts and menu clicks, can be auditioned in four synthesized voices: NES-style pulse, Genesis-style FM, a heavy distorted set, and the first placeholder set. The voice the game uses now is marked on each sound. Pick a voice per sound, tune pitch, length and volume, hear the picks together in scripted scenes, and copy the choices as text. A chiptune SFX picker and synth playground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: a patch sheet. One row per game sound: what it is, four voices to choose from, three tuning sliders.
+     Above the sheet, the voices explained and scenes that play the picks together; below it, the picks as text to copy. Single dark theme by choice. */
+  --ink:#0b0c10;
+  --panel:#13151b;
+  --rule:#272b36;
+  --bone:#e9e3d3;
+  --ash:#9397a4;
+  --ember:#ff5a1f;
+  --display:"Silkscreen","Courier New",monospace;
+  --body:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ink);color:var(--bone);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+button{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px;padding-bottom:22px;border-bottom:1px solid var(--rule)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,5vw,40px);line-height:1.05;letter-spacing:.02em;text-wrap:balance}
+h1 span{color:var(--ember)}
+.lede{max-width:58ch;margin-top:12px}
+.master{display:flex;align-items:center;gap:10px;color:var(--ash);font-size:15px}
+input[type=range]{accent-color:var(--ember);height:20px;margin:0}
+.master input{width:140px}
+
+.label{font-family:var(--display);font-weight:400;font-size:12px;letter-spacing:.1em;color:var(--ash)}
+.btn{font-family:var(--display);font-size:12px;letter-spacing:.04em;background:none;border:1px solid var(--rule);padding:8px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ember)}
+.btn:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--ember);border-color:var(--ember);color:var(--ink)}
+.btn.go{border-color:var(--bone)}
+.btn.live{box-shadow:inset 0 -3px 0 var(--ember)}
+.btn.live[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--ink)}
+
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:26px}
+.voice{background:var(--panel);border:1px solid var(--rule);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.voice h2{font-family:var(--display);font-weight:400;font-size:16px;letter-spacing:.04em}
+.voice p{color:var(--ash);font-size:15px;flex:1}
+.voice .btn{align-self:flex-start}
+
+.scenes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:26px;padding:16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.scenes p{color:var(--ash);font-size:15px;margin-right:auto;max-width:52ch}
+
+.group{margin-top:34px}
+.group > h2{font-family:var(--display);font-weight:400;font-size:14px;letter-spacing:.1em;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+.ev{display:grid;grid-template-columns:minmax(210px,1fr) auto minmax(300px,1.25fr);gap:12px 22px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+@media (max-width:980px){.ev{grid-template-columns:minmax(0,1fr)}}
+.what{display:flex;align-items:center;gap:12px;min-width:0}
+.what h3{font-size:18px;font-weight:600;line-height:1.2}
+.what p{color:var(--ash);font-size:15px;line-height:1.3}
+.sets{display:flex;flex-wrap:wrap;gap:6px}
+.tw{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 14px}
+.tw label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ash);flex:1 1 84px;min-width:84px}
+.tw label b{font-weight:500;color:var(--bone);font-variant-numeric:tabular-nums}
+.tw input{width:100%}
+.tw .btn{padding:6px 9px;font-size:11px}
+
+.out{margin-top:40px;display:flex;flex-direction:column;gap:10px}
+.out h2{font-family:var(--display);font-weight:400;font-size:14px;letter-spacing:.1em}
+.out p{color:var(--ash);font-size:15px;max-width:64ch}
+.out label{font-size:15px;color:var(--ash);margin-top:6px}
+textarea{width:100%;background:var(--panel);color:var(--bone);border:1px solid var(--rule);padding:12px 14px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--ember);outline-offset:1px}
+.copyrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#copied{color:var(--ash);font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>BIT RAPTOR <span>SOUND LAB</span></h1>
+      <p class="lede">Every sound the game makes, in four voices. Click a voice to hear it and pick it, tune it with the sliders, then copy your picks at the bottom and paste them into the chat. A bar under a voice marks the one the game uses now.</p>
+    </div>
+    <div class="master">
+      <label for="master-vol">Master volume</label>
+      <input type="range" id="master-vol" min="0" max="100" step="1" value="70">
+    </div>
+  </header>
+
+  <section class="voices" id="voices" aria-label="The four voices"></section>
+
+  <section class="scenes" aria-label="Scenes">
+    <p><span class="label">HEAR THEM TOGETHER</span><br>Each scene plays your current picks the way a few seconds of the game would.</p>
+    <button type="button" class="btn go" data-scene="dogfight">DOGFIGHT, 6 S</button>
+    <button type="button" class="btn go" data-scene="boss">BOSS FIGHT, 9 S</button>
+    <button type="button" class="btn go" data-scene="hangar">HANGAR, 3 S</button>
+  </section>
+
+  <div id="events"></div>
+
+  <section class="out" aria-label="Your picks">
+    <h2>YOUR PICKS</h2>
+    <p>This updates as you choose. Copy it and paste it into the chat, and the game gets these sounds.</p>
+    <label for="notes">Notes to send along (optional)</label>
+    <textarea id="notes" rows="3" placeholder="For example: explosions need more low end, the coin is too cute"></textarea>
+    <label for="picks">Picks</label>
+    <textarea id="picks" rows="20" readonly></textarea>
+    <div class="copyrow">
+      <button type="button" class="btn go" id="copy">COPY PICKS</button>
+      <span id="copied" role="status"></span>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- voices ---------- */
+const SETS = [
+  { name: 'PULSE', note: 'NES style. Pulse waves at thin and wide duty, a triangle bass, and shift-register noise.' },
+  { name: 'FM', note: 'Genesis style. Two-operator FM: glassy bells, rubbery zaps, growling lows.' },
+  { name: 'CRUNCH', note: 'The heavy option. Distorted saws, sub thumps and filtered noise.' },
+  { name: 'CURRENT', note: 'The first placeholder set, kept for comparison.' },
+];
+/* the voice the game plays for each sound right now (index into SETS) */
+const IN_GAME = { shot: 0, missile: 2, nova: 3, hit: 1, boom: 2, bigboom: 2, hurt: 0, coin: 0, cell: 0, warn: 3, clear: 0, lost: 2, ui: 3, ok: 0, no: 2, buy: 3 };
+
+/* ---------- sounds. Each is a list of layers:
+   w wave: p12 p25 pulse duty, sq square, tri, saw, sin, fm, n noise, nm metallic noise, wn white noise
+   f Hz or [from, to] · seq [notes] with step seconds · t delay · d length · v volume · hold fraction held before decay
+   fm: r modulator ratio, i [index from, to] · lp [from, to] low-pass sweep · dist 0..1 drive ---------- */
+const rep = (times, gap, make) => times.flatMap((_, i) => make(i * gap));
+const three = [0, 1, 2];
+const EVENTS = [
+  { id: 'shot', group: 'WEAPONS', name: 'Cannon shot', when: 'About eight times a second, all mission long', v: [
+    [{ w: 'p25', f: [1500, 520], d: 0.045, v: 0.16 }],
+    [{ w: 'fm', f: [980, 300], r: 1.5, i: [4, 0], d: 0.055, v: 0.18 }],
+    [{ w: 'saw', f: [480, 130], d: 0.05, v: 0.13, dist: 0.6 }, { w: 'nm', f: [9000, 3000], d: 0.03, v: 0.07 }],
+    [{ w: 'sq', f: [900, 420], d: 0.05, v: 0.1 }]] },
+  { id: 'missile', group: 'WEAPONS', name: 'Missile launch', when: 'Each Seeker volley leaves the rails', v: [
+    [{ w: 'n', f: [2500, 12000], d: 0.22, v: 0.2 }, { w: 'p12', f: [200, 620], d: 0.16, v: 0.1 }],
+    [{ w: 'fm', f: [150, 520], r: 0.5, i: [6, 1], d: 0.26, v: 0.22 }, { w: 'n', f: [7000, 2500], d: 0.2, v: 0.08 }],
+    [{ w: 'wn', lp: [400, 5200], d: 0.28, v: 0.3, dist: 0.5 }, { w: 'saw', f: [90, 260], d: 0.25, v: 0.16, dist: 0.7 }],
+    [{ w: 'wn', lp: [3200, 700], d: 0.14, v: 0.22 }]] },
+  { id: 'nova', group: 'WEAPONS', name: 'Nova charge', when: 'You fire a screen-clearing nova', v: [
+    [{ w: 'n', f: [300, 14000], d: 0.25, v: 0.3 }, { w: 'n', f: [14000, 200], t: 0.25, d: 0.8, v: 0.5 }, { w: 'tri', f: [60, 600], d: 0.4, v: 0.3 }],
+    [{ w: 'fm', f: [80, 1200], r: 0.5, i: [10, 0], d: 0.5, v: 0.4 }, { w: 'n', f: [10000, 300], t: 0.2, d: 0.8, v: 0.32 }],
+    [{ w: 'wn', lp: [200, 8000], d: 0.2, v: 0.5, dist: 0.7 }, { w: 'wn', lp: [6000, 40], t: 0.2, d: 1, v: 0.9, dist: 0.8 }, { w: 'sin', f: [200, 30], t: 0.2, d: 0.9, v: 0.7 }],
+    [{ w: 'wn', lp: [3600, 50], d: 1, v: 1 }, { w: 'saw', f: [70, 700], d: 0.5, v: 0.3 }]] },
+
+  { id: 'hit', group: 'IMPACTS', name: 'Shot lands', when: 'A bolt or missile hits armor without destroying it', v: [
+    [{ w: 'nm', f: 6500, d: 0.03, v: 0.14 }, { w: 'p12', f: [320, 210], d: 0.03, v: 0.1 }],
+    [{ w: 'fm', f: [520, 260], r: 3.5, i: [5, 0], d: 0.045, v: 0.16 }],
+    [{ w: 'sq', f: [160, 80], d: 0.05, v: 0.2, dist: 0.8 }, { w: 'nm', f: [4000, 1500], d: 0.04, v: 0.1 }],
+    [{ w: 'sq', f: [230, 120], d: 0.04, v: 0.16 }]] },
+  { id: 'boom', group: 'IMPACTS', name: 'Small explosion', when: 'A drone, dart, turret or gunship is destroyed', v: [
+    [{ w: 'n', f: [4200, 320], d: 0.28, v: 0.4 }],
+    [{ w: 'fm', f: [180, 40], r: 0.5, i: [8, 1], d: 0.3, v: 0.4 }, { w: 'n', f: [5000, 500], d: 0.2, v: 0.18 }],
+    [{ w: 'wn', lp: [2500, 80], d: 0.35, v: 0.6, dist: 0.7 }, { w: 'sin', f: [140, 35], d: 0.3, v: 0.5 }],
+    [{ w: 'wn', lp: [1500, 70], d: 0.32, v: 0.55 }, { w: 'tri', f: [170, 40], d: 0.25, v: 0.55 }]] },
+  { id: 'bigboom', group: 'IMPACTS', name: 'Big explosion', when: 'A bomber or boss goes down, or your ship does', v: [
+    [{ w: 'n', f: [2600, 120], d: 0.7, v: 0.5 }, { w: 'tri', f: [110, 30], d: 0.5, v: 0.5 }, { w: 'n', f: [800, 100], t: 0.12, d: 0.5, v: 0.3 }],
+    [{ w: 'fm', f: [120, 25], r: 0.5, i: [12, 2], d: 0.8, v: 0.5 }, { w: 'n', f: [3000, 200], d: 0.6, v: 0.28 }, { w: 'fm', f: [60, 30], r: 1.41, i: [6, 0], t: 0.1, d: 0.6, v: 0.3 }],
+    [{ w: 'wn', lp: [1800, 50], d: 0.9, v: 0.8, dist: 0.8 }, { w: 'sin', f: [90, 25], d: 0.8, v: 0.7 }, { w: 'saw', f: [55, 30], d: 0.6, v: 0.25, dist: 0.9 }],
+    [{ w: 'wn', lp: [900, 70], d: 0.7, v: 0.95 }, { w: 'tri', f: [110, 40], d: 0.5, v: 0.55 }]] },
+  { id: 'hurt', group: 'IMPACTS', name: 'You take a hit', when: 'Enemy fire or a collision costs you shield', v: [
+    [{ w: 'sq', seq: [220, 180, 150, 120], step: 0.03, v: 0.3 }, { w: 'n', f: [5000, 1000], d: 0.12, v: 0.22 }],
+    [{ w: 'fm', f: [400, 90], r: 1.41, i: [10, 3], d: 0.2, v: 0.35 }],
+    [{ w: 'saw', f: [200, 60], d: 0.22, v: 0.32, dist: 0.9 }, { w: 'wn', lp: [3000, 300], d: 0.15, v: 0.3 }],
+    [{ w: 'wn', lp: [2200, 180], d: 0.22, v: 0.6 }, { w: 'saw', f: [300, 70], d: 0.22, v: 0.3 }]] },
+
+  { id: 'coin', group: 'PICKUPS', name: 'Credit chip', when: 'You collect a dropped chip', v: [
+    [{ w: 'sq', seq: [988, 1319], step: 0.06, d: 0.2, v: 0.2 }],
+    [{ w: 'fm', seq: [1175, 1568, 2093], step: 0.045, r: 2, i: [2, 0], d: 0.22, v: 0.2 }],
+    [{ w: 'p25', seq: [659, 988], step: 0.05, d: 0.16, v: 0.2 }, { w: 'tri', f: 330, d: 0.1, v: 0.18 }],
+    [{ w: 'sq', f: 988, d: 0.06, v: 0.2 }, { w: 'sq', f: 1319, t: 0.06, d: 0.1, v: 0.2 }]] },
+  { id: 'cell', group: 'PICKUPS', name: 'Shield cell', when: 'You collect a shield cell', v: [
+    [{ w: 'tri', seq: [523, 659, 784, 1047], step: 0.05, d: 0.28, v: 0.35 }],
+    [{ w: 'fm', f: [400, 1200], r: 2, i: [3, 1], d: 0.26, v: 0.3 }],
+    [{ w: 'p12', seq: [262, 392, 523], step: 0.06, d: 0.24, v: 0.22 }, { w: 'sin', f: [130, 260], d: 0.2, v: 0.25 }],
+    [{ w: 'tri', f: [523, 1047], d: 0.2, v: 0.4 }]] },
+
+  { id: 'warn', group: 'ALERTS', name: 'Boss warning', when: 'The three seconds before a boss arrives', v: [
+    [{ w: 'sq', seq: [440, 330, 440, 330, 440, 330], step: 0.24, v: 0.22 }],
+    rep(three, 0.5, t => [{ w: 'fm', f: [300, 620], r: 1, i: [4, 4], t, d: 0.4, v: 0.25 }]),
+    rep(three, 0.5, t => [{ w: 'saw', f: 110, t, d: 0.34, v: 0.3, dist: 0.9, hold: 0.6 }, { w: 'sq', f: [220, 208], t, d: 0.34, v: 0.14, hold: 0.6 }]),
+    rep(three, 0.5, t => [{ w: 'sq', f: 440, t, d: 0.2, v: 0.22 }, { w: 'sq', f: 330, t: t + 0.24, d: 0.2, v: 0.22 }])] },
+  { id: 'clear', group: 'ALERTS', name: 'Mission complete', when: 'The boss is down and the mission is won', v: [
+    [{ w: 'p25', seq: [392, 523, 659, 784, 1047, 1047, 1047], step: 0.11, v: 0.22 }, { w: 'tri', seq: [131, 131, 165, 196, 262, 262, 262], step: 0.11, v: 0.3 }],
+    [{ w: 'fm', seq: [523, 659, 784, 1047, 1319, 1319], step: 0.1, r: 2, i: [3, 1], v: 0.22 }, { w: 'fm', seq: [262, 392, 523], step: 0.2, r: 1, i: [2, 1], v: 0.2 }],
+    [{ w: 'saw', seq: [82, 82, 110, 123, 165, 165], step: 0.13, v: 0.28, dist: 0.9 }, { w: 'saw', seq: [123, 123, 165, 185, 247, 247], step: 0.13, v: 0.2, dist: 0.9 }, { w: 'sin', f: [150, 40], d: 0.15, v: 0.5 }],
+    [392, 523, 659, 784, 1047].map((f, i) => ({ w: 'sq', f, t: i * 0.12, d: i === 4 ? 0.4 : 0.12, v: 0.22 }))] },
+  { id: 'lost', group: 'ALERTS', name: 'Ship lost', when: 'Your shield is gone and the ship breaks up', v: [
+    [{ w: 'sq', seq: [330, 262, 196, 131, 98], step: 0.16, v: 0.25 }, { w: 'n', f: [800, 100], t: 0.6, d: 0.5, v: 0.2 }],
+    [{ w: 'fm', f: [400, 40], r: 1.41, i: [8, 2], d: 1.1, v: 0.35 }],
+    [{ w: 'saw', seq: [147, 139, 110, 82, 55], step: 0.2, v: 0.3, dist: 0.9 }, { w: 'wn', lp: [800, 60], t: 0.5, d: 0.8, v: 0.4 }],
+    [330, 262, 196, 131].map((f, i) => ({ w: 'tri', f: [f, f * 0.9], t: i * 0.22, d: 0.3, v: 0.4 }))] },
+
+  { id: 'ui', group: 'MENUS', name: 'Menu move', when: 'The selection moves in a menu', v: [
+    [{ w: 'p12', f: 1200, d: 0.025, v: 0.12 }],
+    [{ w: 'fm', f: 800, r: 3, i: [2, 0], d: 0.03, v: 0.14 }],
+    [{ w: 'nm', f: 5000, d: 0.02, v: 0.12 }, { w: 'sq', f: 200, d: 0.025, v: 0.1 }],
+    [{ w: 'sq', f: 660, d: 0.03, v: 0.14 }]] },
+  { id: 'ok', group: 'MENUS', name: 'Confirm', when: 'You launch, continue or accept', v: [
+    [{ w: 'p25', seq: [784, 1175], step: 0.05, d: 0.16, v: 0.2 }],
+    [{ w: 'fm', seq: [660, 990, 1320], step: 0.04, r: 2, i: [2, 0], d: 0.2, v: 0.2 }],
+    [{ w: 'sq', seq: [196, 392], step: 0.05, d: 0.16, v: 0.22, dist: 0.5 }],
+    [{ w: 'sq', f: 660, d: 0.05, v: 0.2 }, { w: 'sq', f: 990, t: 0.05, d: 0.09, v: 0.2 }]] },
+  { id: 'no', group: 'MENUS', name: 'Denied', when: 'A locked mission, or not enough credits', v: [
+    [{ w: 'sq', seq: [147, 110], step: 0.08, d: 0.2, v: 0.25 }],
+    [{ w: 'fm', f: [140, 90], r: 1.41, i: [6, 2], d: 0.18, v: 0.3 }],
+    [{ w: 'saw', f: [110, 70], d: 0.2, v: 0.3, dist: 0.9 }],
+    [{ w: 'sq', f: [150, 110], d: 0.14, v: 0.25 }]] },
+  { id: 'buy', group: 'MENUS', name: 'Purchase', when: 'You buy or upgrade in the armory', v: [
+    [{ w: 'p25', seq: [523, 659, 784, 1047, 1319], step: 0.05, d: 0.32, v: 0.2 }],
+    [{ w: 'fm', seq: [784, 988, 1175, 1568], step: 0.05, r: 2, i: [3, 0], d: 0.26, v: 0.2 }, { w: 'fm', f: 1568, r: 3.5, i: [2, 0], t: 0.2, d: 0.3, v: 0.14 }],
+    [{ w: 'nm', f: 3000, d: 0.03, v: 0.2 }, { w: 'sq', seq: [196, 247, 294, 392], step: 0.06, d: 0.3, v: 0.22, dist: 0.5 }],
+    [523, 659, 784, 1047].map((f, i) => ({ w: 'sq', f, t: i * 0.06, d: 0.07, v: 0.2 }))] },
+];
+
+/* ---------- synth ---------- */
+let ac = null, master = null;
+const noise = {}, waves = {}, curves = {};
+const HOLD = 4; // samples per shift-register step, so slow noise stays gritty
+function lfsr(short) {
+  const steps = short ? 93 : 32767, buf = ac.createBuffer(1, steps * HOLD, ac.sampleRate), d = buf.getChannelData(0);
+  let reg = 1;
+  for (let s = 0; s < steps; s++) {
+    const bit = (reg & 1) ^ ((reg >> (short ? 6 : 1)) & 1); reg = (reg >> 1) | (bit << 14);
+    const val = reg & 1 ? 1 : -1; for (let h = 0; h < HOLD; h++) d[s * HOLD + h] = val;
+  }
+  return buf;
+}
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ac = new AC();
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
+    master = ac.createGain(); master.gain.value = state.master / 100 * 0.6; master.connect(comp); comp.connect(ac.destination);
+    noise.n = lfsr(false); noise.nm = lfsr(true);
+    noise.wn = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noise.wn.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  } catch (e) { ac = null; return false; }
+}
+function pulse(duty) {
+  if (waves[duty]) return waves[duty];
+  const n = 64, re = new Float32Array(n), im = new Float32Array(n);
+  for (let k = 1; k < n; k++) re[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
+  return waves[duty] = ac.createPeriodicWave(re, im);
+}
+function drive(k) {
+  if (curves[k]) return curves[k];
+  const n = 1024, c = new Float32Array(n), g = 1 + k * 30;
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * g) / Math.tanh(g); }
+  return curves[k] = c;
+}
+const OSC = { sq: 'square', tri: 'triangle', saw: 'sawtooth', sin: 'sine' };
+function layer(v, m, t0) {
+  const t = t0 + (v.t || 0) * m.len, seq = v.seq, step = (v.step || 0.05) * m.len;
+  const d = (v.d != null ? v.d : seq.length * (v.step || 0.05)) * m.len;
+  const peak = Math.max(0.0001, (v.v || 0.2) * m.vol), end = t + d;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.003);
+  if (seq) g.gain.setValueAtTime(peak, end - Math.min(d * 0.4, 0.12 * m.len));
+  else if (v.hold) g.gain.setValueAtTime(peak, t + d * v.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  const f0 = seq ? seq[0] : Array.isArray(v.f) ? v.f[0] : v.f, f1 = seq ? f0 : Array.isArray(v.f) ? v.f[1] : v.f;
+  const glide = (param, scale) => {
+    if (seq) seq.forEach((f, i) => param.setValueAtTime(f * m.pitch * scale, t + i * step));
+    else { param.setValueAtTime(f0 * m.pitch * scale, t); if (f1 !== f0) param.exponentialRampToValueAtTime(Math.max(1e-4, f1 * m.pitch * scale), end); }
+  };
+  let src;
+  if (v.w === 'n' || v.w === 'nm') { src = ac.createBufferSource(); src.buffer = noise[v.w]; src.loop = true; glide(src.playbackRate, HOLD / ac.sampleRate); }
+  else if (v.w === 'wn') { src = ac.createBufferSource(); src.buffer = noise.wn; src.loop = true; }
+  else {
+    src = ac.createOscillator();
+    if (v.w === 'p12' || v.w === 'p25') src.setPeriodicWave(pulse(v.w === 'p12' ? 0.125 : 0.25)); else src.type = OSC[v.w] || 'sine';
+    glide(src.frequency, 1);
+    if (v.w === 'fm') {
+      const mod = ac.createOscillator(), mg = ac.createGain(), base = f0 * m.pitch, i = v.i || [2, 0];
+      glide(mod.frequency, v.r || 2);
+      mg.gain.setValueAtTime(i[0] * base, t); mg.gain.linearRampToValueAtTime(i[1] * base, end);
+      mod.connect(mg); mg.connect(src.frequency); mod.start(t); mod.stop(end + 0.05);
+    }
+  }
+  let out = src;
+  if (v.lp) {
+    const f = ac.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(Math.min(20000, v.lp[0] * m.pitch), t); f.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(20000, v.lp[1] * m.pitch)), end);
+    out.connect(f); out = f;
+  }
+  if (v.dist) { const ws = ac.createWaveShaper(); ws.curve = drive(v.dist); out.connect(ws); out = ws; }
+  out.connect(g); g.connect(master); src.start(t); src.stop(end + 0.05);
+}
+function play(id, at) {
+  if (!audio()) return;
+  const ev = byId[id], pk = state.picks[id], m = { pitch: Math.pow(2, pk.p / 12), len: pk.l / 100, vol: pk.v / 100 };
+  const t0 = ac.currentTime + 0.03 + (at || 0);
+  for (const v of ev.v[pk.s]) layer(v, m, t0);
+}
+
+/* ---------- state ---------- */
+const KEY = 'bitraptor.soundlab.v1';
+const byId = {}; EVENTS.forEach(e => byId[e.id] = e);
+const fresh = id => ({ s: IN_GAME[id] || 0, p: 0, l: 100, v: 100 });
+const state = { master: 70, notes: '', picks: {} };
+EVENTS.forEach(e => state.picks[e.id] = fresh(e.id));
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved) {
+    if (typeof saved.master === 'number') state.master = saved.master;
+    if (typeof saved.notes === 'string') state.notes = saved.notes;
+    for (const e of EVENTS) { const p = saved.picks && saved.picks[e.id]; if (p && p.s >= 0 && p.s < SETS.length) state.picks[e.id] = Object.assign(fresh(e.id), p); }
+  }
+} catch (e) { /* nothing saved, or storage is off */ }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* keep working without it */ } };
+
+/* ---------- page ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const signed = n => (n > 0 ? '+' : '') + n;
+const rows = {};
+
+function summary() {
+  const lines = ['BIT RAPTOR SOUND PICKS'];
+  for (const e of EVENTS) {
+    const p = state.picks[e.id], bits = [SETS[p.s].name];
+    if (p.p) bits.push('pitch ' + signed(p.p));
+    if (p.l !== 100) bits.push('length ' + p.l + '%');
+    if (p.v !== 100) bits.push('volume ' + p.v + '%');
+    lines.push(e.id + ' (' + e.name + '): ' + bits.join(', '));
+  }
+  if (state.notes.trim()) lines.push('', 'Notes: ' + state.notes.trim());
+  return lines.join('\n');
+}
+function refresh(id) {
+  const ids = id ? [id] : EVENTS.map(e => e.id);
+  for (const k of ids) {
+    const r = rows[k], p = state.picks[k];
+    r.sets.forEach((b, i) => b.setAttribute('aria-pressed', i === p.s ? 'true' : 'false'));
+    r.pitch.value = p.p; r.len.value = p.l; r.vol.value = p.v;
+    r.pitchOut.textContent = signed(p.p) + ' st'; r.lenOut.textContent = p.l + '%'; r.volOut.textContent = p.v + '%';
+  }
+  $('picks').value = summary(); $('copied').textContent = ''; store();
+}
+
+SETS.forEach((S, i) => {
+  const card = el('div', 'voice'), b = el('button', 'btn', 'USE ' + S.name + ' FOR ALL'); b.type = 'button';
+  card.append(el('h2', '', S.name), el('p', '', S.note), b);
+  b.addEventListener('click', () => { for (const e of EVENTS) state.picks[e.id].s = i; refresh(); play('ok'); });
+  $('voices').append(card);
+});
+
+let group = null, groupName = '';
+EVENTS.forEach(e => {
+  if (e.group !== groupName) { groupName = e.group; group = el('section', 'group'); group.append(el('h2', '', e.group)); $('events').append(group); }
+  const row = el('div', 'ev'), what = el('div', 'what'), again = el('button', 'btn', 'PLAY'), txt = el('div');
+  again.type = 'button'; again.setAttribute('aria-label', 'Play ' + e.name);
+  again.addEventListener('click', () => play(e.id));
+  txt.append(el('h3', '', e.name), el('p', '', e.when)); what.append(again, txt);
+
+  const sets = el('div', 'sets'); sets.setAttribute('role', 'group'); sets.setAttribute('aria-label', 'Voice for ' + e.name);
+  const setBtns = SETS.map((S, i) => {
+    const b = el('button', 'btn', S.name); b.type = 'button';
+    if (IN_GAME[e.id] === i) { b.classList.add('live'); b.setAttribute('aria-label', S.name + ', in the game now'); }
+    b.addEventListener('click', () => { state.picks[e.id].s = i; refresh(e.id); play(e.id); });
+    sets.append(b); return b;
+  });
+
+  const tw = el('div', 'tw');
+  const slider = (key, label, min, max, step) => {
+    const lab = el('label'), out = el('b'), inp = el('input');
+    inp.type = 'range'; inp.id = e.id + '-' + key; inp.min = min; inp.max = max; inp.step = step; lab.htmlFor = inp.id;
+    const head = el('span', '', label + ' '); head.append(out); lab.append(head, inp); tw.append(lab);
+    inp.addEventListener('input', () => { state.picks[e.id][key] = +inp.value; refresh(e.id); });
+    inp.addEventListener('change', () => play(e.id));
+    return [inp, out];
+  };
+  const [pitch, pitchOut] = slider('p', 'Pitch', -12, 12, 1), [len, lenOut] = slider('l', 'Length', 50, 200, 5), [vol, volOut] = slider('v', 'Volume', 0, 150, 5);
+  const reset = el('button', 'btn', 'RESET'); reset.type = 'button'; reset.setAttribute('aria-label', 'Reset tuning for ' + e.name);
+  reset.addEventListener('click', () => { Object.assign(state.picks[e.id], { p: 0, l: 100, v: 100 }); refresh(e.id); play(e.id); });
+  tw.append(reset);
+
+  row.append(what, sets, tw); group.append(row);
+  rows[e.id] = { sets: setBtns, pitch, len, vol, pitchOut, lenOut, volOut };
+});
+
+/* scenes: [sound, seconds] played with the current picks */
+const every = (id, from, to, gap) => { const q = []; for (let t = from; t < to; t += gap) q.push([id, t]); return q; };
+const at = (id, times) => times.map(t => [id, t]);
+const SCENES = {
+  dogfight: () => [].concat(every('shot', 0, 5.8, 0.125), at('missile', [0.6, 1.8, 3.0, 4.2]),
+    at('hit', [0.35, 0.47, 0.6, 1.3, 1.42, 2.1, 2.25, 2.4, 3.3, 3.45, 4.0, 4.12, 4.25, 4.4]), at('boom', [0.75, 1.55, 2.55, 3.6]),
+    at('coin', [1.9, 5.0, 5.12]), at('hurt', [2.8]), at('bigboom', [4.6]), at('cell', [5.5])),
+  boss: () => [].concat(at('warn', [0]), every('shot', 2, 7.4, 0.125), every('hit', 2.6, 7.2, 0.21), at('missile', [2.8, 4.0, 5.2, 6.4]),
+    at('hurt', [3.4, 5.1]), at('nova', [5.6]), at('bigboom', [7.5, 8.0]), at('boom', [7.6, 7.8]), at('clear', [8.4])),
+  hangar: () => [].concat(at('ui', [0, 0.14, 0.28, 0.9, 1.04, 1.7]), at('ok', [0.5, 2.6]), at('no', [1.3]), at('buy', [2.0])),
+};
+document.querySelectorAll('[data-scene]').forEach(b => b.addEventListener('click', () => { for (const [id, t] of SCENES[b.dataset.scene]()) play(id, t); }));
+
+const mv = $('master-vol'); mv.value = state.master;
+mv.addEventListener('input', () => { state.master = +mv.value; if (master) master.gain.value = state.master / 100 * 0.6; store(); });
+const notes = $('notes'); notes.value = state.notes;
+notes.addEventListener('input', () => { state.notes = notes.value; $('picks').value = summary(); store(); });
+$('copy').addEventListener('click', () => {
+  const text = $('picks').value, done = () => { $('copied').textContent = 'Copied. Paste it into the chat.'; };
+  const manual = () => { $('picks').focus(); $('picks').select(); $('copied').textContent = 'Could not copy for you. The text is selected: copy it with Cmd or Ctrl + C.'; };
+  try { navigator.clipboard.writeText(text).then(done, manual); } catch (e) { manual(); }
+});
+refresh();
+})();
+</script>
+</body>
+</html>

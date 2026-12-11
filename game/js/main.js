@@ -1,0 +1,421 @@
+'use strict';
+/* Bit Raptor · main: save, input, look switching, menu screens, and the frame loop. */
+(() => {
+const cv = $('view'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+const tube = $('tube'), stage = $('stage'), bloomCtx = $('bloom').getContext('2d');
+
+/* ---------- save: progress and options live in this browser only ---------- */
+const SAVE_KEY = 'bitraptor.save.v1', OPTS_KEY = 'bitraptor.opts.v1';
+const freshSave = () => ({ credits: 0, cannon: 1, seek: 0, scat: 0, lance: 0, plating: 0, regen: 0, nova: 1, active: null, cleared: {} });
+const opts = { autofire: true, mute: false, fx: true, d: null, p: null };
+let save = freshSave(), hasSave = false;
+function readStore() {
+  try { const o = JSON.parse(localStorage.getItem(OPTS_KEY)); if (o) Object.assign(opts, o); } catch (e) { /* storage may be unavailable */ }
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.credits === 'number') { save = Object.assign(freshSave(), s); save.cleared = s.cleared || {}; hasSave = true; } } catch (e) { /* start fresh */ }
+  if (opts.d && !byId(DETAILS, opts.d)) opts.d = null;
+  if (opts.p && !byId(PALETTES, opts.p)) opts.p = null;
+}
+function storeSave() { hasSave = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* play on without saving */ } }
+function storeOpts() { try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
+
+/* ---------- state ---------- */
+const G = { state: 'title', tab: 0, sels: {}, mission: null, lo: null, cur: null, bg: null, bgId: null, T: null, toast: null, confirmNew: false, report: null, ptr: { x: -1, y: -1, down: false } };
+const ui = { items: [], n: 0, onLR: null, onBack: null };
+const keys = {};
+const selKey = () => G.state === 'hangar' ? 'hangar' + G.tab : G.state;
+const getSel = () => G.sels[selKey()] || 0;
+const setSel = v => { G.sels[selKey()] = v; };
+const inFlight = () => G.state === 'play' || G.state === 'pause' || G.state === 'debrief' || G.state === 'failed';
+const isOpen = m => !m.need || !!save.cleared[m.need];
+const demoLoadout = () => ({ cannon: 2, sec: { seek: 1, scat: 0, lance: 0 }, active: 'seek', plating: 0, regen: 0, nova: 0 });
+const loadout = () => ({ cannon: save.cannon, sec: { seek: save.seek, scat: save.scat, lance: save.lance }, active: save.active, plating: save.plating, regen: save.regen, nova: save.nova });
+const toast = s => { G.toast = { s, t: 1.8 }; };
+
+/* ---------- look: each mission has its own detail + palette; Setup or the hotkeys can override either half ---------- */
+const DET_IDS = [null].concat(DETAILS.map(d => d.id)), PAL_IDS = [null].concat(PALETTES.map(p => p.id));
+function lookDef() { return inFlight() ? G.cur : G.state === 'hangar' ? MISSIONS[G.sels.hangar0 || 0] : MISSIONS[0]; }
+function fit() {
+  const bw = stage.clientWidth - 24, bh = stage.clientHeight - 24; if (bw <= 0 || bh <= 0) return;
+  let s = Math.min(bw / VW, bh / VH); const si = Math.floor(s); if (si >= 1 && si / s >= 0.8) s = si;
+  tube.style.width = VW * s + 'px'; tube.style.height = VH * s + 'px'; tube.style.setProperty('--s', s); tube.classList.toggle('lo', s < 2);
+}
+function applyLook() {
+  const def = lookDef(), T = theme(opts.d || def.look.d, opts.p || def.look.p);
+  if (T !== G.T) { G.T = T; tube.className = 'tube fx-' + T.fx + (T.bloom ? ' has-bloom' : ''); fit(); }
+  if (G.mission) G.mission.setTheme(T);
+  if (!inFlight()) {
+    if (!G.bg || G.bgId !== def.id) { G.bg = new Mission(def, T, demoLoadout(), { attract: true }); G.bgId = def.id; for (let i = 0; i < 90; i++) G.bg.update(1 / 60); }
+    else G.bg.setTheme(T);
+  }
+}
+function lookToast() { toast('LOOK: ' + G.T.dname + ' + ' + G.T.pname + (opts.d || opts.p ? '' : ' (AUTO)')); }
+function cycleLook(which, dir) {
+  const list = which === 'd' ? DET_IDS : PAL_IDS;
+  opts[which] = list[mod(list.indexOf(opts[which]) + dir, list.length)];
+  storeOpts(); applyLook(); lookToast(); Sfx.ui();
+}
+function autoLook() { opts.d = opts.p = null; storeOpts(); applyLook(); lookToast(); Sfx.ui(); }
+function toggleMute() { opts.mute = !opts.mute; Sfx.setMuted(opts.mute); Music.setMuted(opts.mute); storeOpts(); if (!opts.mute) Sfx.ok(); }
+function toggleAuto() { opts.autofire = !opts.autofire; storeOpts(); Sfx.ui(); if (G.state === 'play') toast('AUTOFIRE ' + (opts.autofire ? 'ON' : 'OFF. HOLD SPACE OR CLICK')); }
+function toggleFx() { opts.fx = !opts.fx; document.body.classList.toggle('nofx', !opts.fx); storeOpts(); Sfx.ui(); }
+
+/* ---------- flow ---------- */
+/* the item list belongs to the last drawn frame; drop it on any screen change so a fast second key press cannot hit a stale row */
+function clearUi() { ui.items = []; ui.n = 0; ui.onLR = null; ui.onBack = null; }
+function go(state) { G.state = state; stage.classList.toggle('playing', state === 'play'); for (const k in keys) delete keys[k]; G.ptr.down = false; clearUi(); }
+function goTitle() { G.mission = null; G.confirmNew = false; go('title'); }
+function goHangar() { G.mission = null; go('hangar'); }
+function newGame() {
+  if (hasSave && !G.confirmNew) { G.confirmNew = true; Sfx.no(); return; }
+  G.confirmNew = false; save = freshSave(); storeSave(); G.sels = {}; G.tab = 0; Sfx.ok(); goHangar();
+}
+function launch(m) {
+  if (!isOpen(m)) { Sfx.no(); return; }
+  G.cur = m; G.lo = loadout();
+  G.T = null; go('play'); applyLook();
+  G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits });
+  Sfx.ok();
+}
+function bank() { const M = G.mission; save.nova = G.lo.nova; save.active = G.lo.active; save.credits += M.stats.earned; M.shake = 0; }
+function finish(res) {
+  const M = G.mission, m = G.cur, first = !save.cleared[m.id]; let bonus = 0;
+  bank();
+  if (res === 'clear') { bonus = first ? m.bonus : Math.round(m.bonus * 0.25); save.cleared[m.id] = true; save.credits += bonus; }
+  storeSave();
+  G.report = { earned: M.stats.earned, bonus, first, kills: M.stats.kills, total: M.stats.total, final: res === 'clear' && first && m.id === MISSIONS[MISSIONS.length - 1].id };
+  go(res === 'clear' ? 'debrief' : 'failed'); setSel(0);
+}
+function afterDebrief() {
+  Sfx.ok();
+  if (G.report.final) { go('ending'); setSel(0); return; }
+  const next = MISSIONS.findIndex(m => isOpen(m) && !save.cleared[m.id]);
+  if (next >= 0) G.sels.hangar0 = next;
+  G.tab = 0; goHangar();
+}
+function pause() { if (G.state !== 'play') return; go('pause'); setSel(0); Sfx.ui(); }
+function resume() { if (G.state !== 'pause') return; go('play'); Sfx.ui(); }
+function abort() { bank(); storeSave(); Sfx.ui(); goHangar(); }
+function swapSec() {
+  const lo = G.lo, own = SEC_ORDER.filter(k => lo.sec[k] > 0); if (!own.length) { Sfx.no(); return; }
+  lo.active = own[mod(own.indexOf(lo.active) + 1, own.length)]; Sfx.ui();
+}
+const priceOf = it => { const L = save[it.id]; if (L >= it.max) return null; return it.consumable ? it.prices[0] : it.prices[L - it.start]; };
+function buy(it) {
+  const price = priceOf(it); if (price == null || save.credits < price) { Sfx.no(); return; }
+  save.credits -= price; save[it.id]++; if (it.sec && !save.active) save.active = it.id;
+  storeSave(); Sfx.buy();
+}
+function cycleEquip() {
+  const own = SEC_ORDER.filter(k => save[k] > 0); if (!own.length) { Sfx.no(); return; }
+  save.active = own[mod(own.indexOf(save.active) + 1, own.length)]; storeSave(); Sfx.ui();
+}
+
+/* ---------- drawing helpers ---------- */
+const fill = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h); };
+const panel = (x, y, w, h, U) => { fill(x, y, w, h, U.panel); box(x, y, w, h, U.line); };
+const txt = (s, x, y, c, sc) => drawText(ctx, s, x, y, c, sc);
+const txtC = (s, cx, y, c, sc) => drawText(ctx, s, Math.round(cx - textW(s, sc) / 2), y, c, sc);
+const txtR = (s, rx, y, c) => drawText(ctx, s, rx - textW(s), y, c);
+const tiny = (s, x, y, c) => drawTiny(ctx, s, x, y, c);
+const tinyC = (s, cx, y, c) => drawTiny(ctx, s, Math.round(cx - tinyW(s) / 2), y, c);
+const tinyR = (s, rx, y, c) => drawTiny(ctx, s, rx - tinyW(s), y, c);
+const patterns = new Map();
+function dither(x, y, w, h, c) {
+  let p = patterns.get(c);
+  if (!p) { const [pc, px] = mk(2, 2); px.fillStyle = c; px.fillRect(0, 0, 1, 1); px.fillRect(1, 1, 1, 1); p = ctx.createPattern(pc, 'repeat'); patterns.set(c, p); }
+  ctx.fillStyle = p; ctx.fillRect(x, y, w, h);
+}
+/* row: keyboard-selectable; hot: mouse-only. Both are rebuilt every frame. */
+function row(x, y, w, h, act, dis) { const k = ui.n++; ui.items.push({ x, y, w, h, act, k, dis }); return k === getSel(); }
+function hot(x, y, w, h, act) { ui.items.push({ x, y, w, h, act, k: -1 }); const p = G.ptr; return p.x >= x && p.x < x + w && p.y >= y && p.y < y + h; }
+function menuRow(label, cx, y, w, act, U) {
+  const x = Math.round(cx - w / 2), sel = row(x, y, w, 13, act);
+  if (sel) fill(x, y, w, 13, U.sel);
+  txtC(label, cx, y + 3, sel ? U.selfg : U.fg);
+}
+function button(label, x, y, w, act, U) {
+  const over = hot(x, y, w, 14, act);
+  fill(x, y, w, 14, over ? U.sel : U.panel); box(x, y, w, 14, over ? U.sel : U.hi);
+  txtC(label, x + w / 2, y + 4, over ? U.selfg : U.hi);
+}
+function para(str, x, y, max, c) { for (const ln of wrapText(str, max)) { txt(ln, x, y, c); y += 9; } return y; }
+function logo(x, y, sc, U) {
+  const ramp = [U.fg, U.fg, U.hi, U.hi, U.hi, U.warn, U.warn], s = 'BIT RAPTOR';
+  for (let pass = 0; pass < 2; pass++) for (let n = 0; n < s.length; n++) {
+    const g = FONT_BIG.rows[s[n]]; if (!g) continue;
+    for (let j = 0; j < 7; j++) {
+      ctx.fillStyle = pass ? ramp[j] : U.line;
+      for (let i = 0; i < 5; i++) if (g[j][i] === '#') ctx.fillRect(x + (n * 6 + i) * sc + (pass ? 0 : sc / 2), y + j * sc + (pass ? 0 : sc / 2), sc, sc);
+    }
+  }
+}
+
+/* ---------- screens ---------- */
+function drawTitle(U) {
+  dither(0, 0, VW, VH, U.bg);
+  fill(0, 28, VW, 62, U.bg); fill(0, 28, VW, 1, U.line); fill(0, 89, VW, 1, U.line);
+  logo(42, 37, 4, U);
+  txtC(CHAPTER, VW / 2, 74, U.dim);
+  const rows = [];
+  if (hasSave) rows.push(['CONTINUE', () => { Sfx.ok(); goHangar(); }]);
+  rows.push([G.confirmNew ? 'ERASE SAVE? PRESS AGAIN' : 'NEW GAME', newGame]);
+  rows.push(['SOUND: ' + (opts.mute ? 'OFF' : 'ON'), toggleMute]);
+  const w = 170, h = rows.length * 15 + 9, y0 = 112;
+  panel((VW - w) / 2, y0, w, h, U);
+  rows.forEach((r, i) => menuRow(r[0], VW / 2, y0 + 5 + i * 15, w - 10, r[1], U));
+  fill(0, VH - 17, VW, 17, U.bg); fill(0, VH - 17, VW, 1, U.line);
+  tinyC('ARROWS AND ENTER, OR THE MOUSE', VW / 2, VH - 10, U.dim);
+}
+
+const TABS = ['MISSIONS', 'ARMORY', 'SETUP'];
+const FOOT = ['UP/DOWN PICK - ENTER LAUNCH - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER BUY - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER CHANGE - LEFT/RIGHT TABS - ESC TITLE'];
+function setTab(i) { if (i !== G.tab) { G.tab = i; clearUi(); Sfx.ui(); } }
+function drawHangar(U) {
+  dither(0, 0, VW, VH, U.bg);
+  fill(0, 0, VW, 33, U.bg); fill(0, 33, VW, 1, U.line);
+  txt('HANGAR', 8, 5, U.hi); txtR('CR ' + fmtCr(save.credits), VW - 8, 5, U.fg);
+  TABS.forEach((n, i) => {
+    const x = 8 + i * 72, on = G.tab === i;
+    fill(x, 17, 68, 13, on ? U.sel : U.panel); if (!on) box(x, 17, 68, 13, U.line);
+    txtC(n, x + 34, 20, on ? U.selfg : U.dim); hot(x, 17, 68, 13, () => setTab(i));
+  });
+  ui.onLR = d => setTab(mod(G.tab + d, TABS.length));
+  ui.onBack = () => { Sfx.ui(); goTitle(); };
+  panel(6, 37, 166, 165, U); panel(176, 37, 138, 165, U);
+  if (G.tab === 0) tabMissions(U); else if (G.tab === 1) tabArmory(U); else tabSetup(U);
+  fill(0, 206, VW, 18, U.bg); fill(0, 206, VW, 1, U.line);
+  tinyC(FOOT[G.tab], VW / 2, 213, U.dim);
+}
+function tabMissions(U) {
+  MISSIONS.forEach((m, i) => {
+    const y = 41 + i * 15, open = isOpen(m), done = !!save.cleared[m.id], sel = row(9, y, 160, 14, () => launch(m));
+    if (sel) fill(9, y, 160, 14, U.sel);
+    txt(m.tag, 13, y + 4, sel ? U.selfg : m.special ? U.warn : U.hi);
+    txt(m.name, 33, y + 4, sel ? U.selfg : open ? U.fg : U.dim);
+    tinyR(done ? 'CLEAR' : open ? 'OPEN' : 'LOCKED', 165, y + 5, sel ? U.selfg : done ? U.hi : U.dim);
+  });
+  const m = MISSIONS[Math.min(getSel(), MISSIONS.length - 1)], x = 181; let y = 42;
+  tiny(m.special ? 'SPECIAL OP' : 'MISSION ' + m.tag, x, y, m.special ? U.warn : U.dim); y += 9;
+  txt(m.name, x, y, U.hi); y += 12;
+  tiny('LOOK: ' + G.T.dname + ' + ' + G.T.pname, x, y, U.dim); y += 10;
+  y = para(m.desc, x, y, 21, U.fg) + 4;
+  tiny(save.cleared[m.id] ? 'REPLAY BONUS' : 'CLEAR BONUS', x, y, U.dim); y += 8;
+  txt('CR ' + fmtCr(save.cleared[m.id] ? Math.round(m.bonus * 0.25) : m.bonus), x, y, U.fg);
+  if (isOpen(m)) button('LAUNCH', 181, 183, 128, () => launch(m), U);
+  else { tiny('LOCKED', x, 181, U.warn); tiny('CLEAR ' + byId(MISSIONS, m.need).name + ' FIRST', x, 190, U.warn); }
+}
+function tabArmory(U) {
+  const own = SEC_ORDER.filter(k => save[k] > 0);
+  { const y = 41, sel = row(9, y, 160, 14, cycleEquip);
+    if (sel) fill(9, y, 160, 14, U.sel);
+    txt('EQUIPPED', 13, y + 4, sel ? U.selfg : U.hi); txtR(save.active ? SEC_NAME[save.active] : 'NONE', 165, y + 4, sel ? U.selfg : U.fg); }
+  SHOP.forEach((it, i) => {
+    const y = 56 + i * 15, L = save[it.id], sel = row(9, y, 160, 14, () => buy(it));
+    if (sel) fill(9, y, 160, 14, U.sel);
+    txt(it.name, 13, y + 4, sel ? U.selfg : L > 0 ? U.fg : U.dim);
+    for (let k = 0; k < it.max; k++) {
+      const px = 165 - (it.max - k) * 6;
+      if (k < L) fill(px, y + 4, 4, 6, sel ? U.selfg : U.hi); else box(px, y + 4, 4, 6, sel ? U.selfg : U.dim);
+    }
+  });
+  const idx = getSel(), x = 181; let y = 42;
+  if (idx === 0) {
+    txt('SECONDARY WEAPON', x, y, U.hi); y += 12;
+    y = para('FIRES ALONGSIDE THE CANNON. PRESS X IN FLIGHT TO SWAP.', x, y, 21, U.fg) + 4;
+    tiny('OWNED', x, y, U.dim); y += 8;
+    if (own.length) own.forEach(k => { txt(SEC_NAME[k], x, y, k === save.active ? U.hi : U.fg); y += 9; }); else txt('NONE YET', x, y, U.dim);
+    if (own.length > 1) button('SWAP', 181, 183, 128, cycleEquip, U);
+    return;
+  }
+  const it = SHOP[Math.min(idx - 1, SHOP.length - 1)], L = save[it.id], price = priceOf(it);
+  txt(it.name, x, y, U.hi); y += 12;
+  y = para(it.desc, x, y, 21, U.fg) + 4;
+  tiny((it.consumable ? 'CARRIED ' : 'LEVEL ') + L + ' OF ' + it.max, x, y, U.dim); y += 9;
+  if (it.lv && L > 0) { tiny('NOW: ' + it.lv[L - 1], x, y, U.dim); y += 8; }
+  if (it.lv && price != null) { tiny('NEXT: ' + it.lv[L], x, y, U.hi); y += 8; }
+  if (price == null) { txt(it.consumable ? 'FULL' : 'MAXED', x, 186, U.dim); return; }
+  const can = save.credits >= price;
+  txt('CR ' + fmtCr(price), x, 170, can ? U.fg : U.warn);
+  if (can) button(it.consumable || L === 0 ? 'BUY' : 'UPGRADE', 181, 183, 128, () => buy(it), U);
+  else tiny('NOT ENOUGH CREDITS', x, 188, U.warn);
+}
+function tabSetup(U) {
+  const rows = [
+    ['DETAIL', opts.d ? byId(DETAILS, opts.d).name : 'AUTO', () => cycleLook('d', 1)],
+    ['PALETTE', opts.p ? byId(PALETTES, opts.p).name : 'AUTO', () => cycleLook('p', 1)],
+    ['SCREEN FILTER', opts.fx ? 'ON' : 'OFF', toggleFx],
+    ['AUTOFIRE', opts.autofire ? 'ON' : 'OFF', toggleAuto],
+    ['SOUND', opts.mute ? 'OFF' : 'ON', toggleMute],
+  ];
+  rows.forEach((r, i) => {
+    const y = 41 + i * 15, sel = row(9, y, 160, 14, r[2]);
+    if (sel) fill(9, y, 160, 14, U.sel);
+    txt(r[0], 13, y + 4, sel ? U.selfg : U.fg); txtR(r[1], 165, y + 4, sel ? U.selfg : U.hi);
+  });
+  const x = 181; let y = 42;
+  txt('LOOK', x, y, U.hi); y += 12;
+  y = para('AUTO GIVES EACH MISSION ITS OWN LOOK. ANY OTHER CHOICE APPLIES TO ALL OF THEM.', x, y, 21, U.fg) + 5;
+  tiny('NOW: ' + G.T.dname + ' + ' + G.T.pname, x, y, U.hi); y += 9;
+  G.T.sw.forEach((c, i) => fill(x + i * 9, y, 9, 7, c)); box(x - 1, y - 1, G.T.sw.length * 9 + 2, 9, U.line); y += 14;
+  tiny('ANY TIME, EVEN IN FLIGHT:', x, y, U.dim); y += 8;
+  tiny('[ ]  PALETTE', x, y, U.fg); y += 7;
+  tiny('- =  DETAIL', x, y, U.fg); y += 7;
+  tiny('0    BACK TO AUTO', x, y, U.fg);
+}
+function drawPause(U) {
+  dither(0, 0, VW, VH, U.bg);
+  const rows = [['RESUME', resume], ['AUTOFIRE: ' + (opts.autofire ? 'ON' : 'OFF'), toggleAuto], ['SOUND: ' + (opts.mute ? 'OFF' : 'ON'), toggleMute], ['ABORT MISSION', abort]];
+  const w = 150, h = rows.length * 15 + 27, x = (VW - w) / 2, y0 = Math.round((VH - h) / 2);
+  panel(x, y0, w, h, U); txtC('PAUSED', VW / 2, y0 + 8, U.hi);
+  rows.forEach((r, i) => menuRow(r[0], VW / 2, y0 + 22 + i * 15, w - 10, r[1], U));
+  ui.onBack = resume;
+}
+function report(U, title, tcol, lines, rows) {
+  dither(0, 0, VW, VH, U.bg);
+  const w = 204, h = 34 + lines.length * 14 + rows.length * 15 + 14, x = (VW - w) / 2, y0 = Math.round((VH - h) / 2);
+  panel(x, y0, w, h, U); txtC(title, VW / 2, y0 + 9, tcol);
+  fill(x + 10, y0 + 22, w - 20, 1, U.line);
+  let y = y0 + 30;
+  for (const l of lines) { txt(l[0], x + 12, y, U.dim); txtR(l[1], x + w - 12, y, l[2] || U.fg); y += 14; }
+  y += 4;
+  rows.forEach(r => { menuRow(r[0], VW / 2, y, w - 24, r[1], U); y += 15; });
+}
+function drawDebrief(U) {
+  const R = G.report;
+  report(U, 'MISSION COMPLETE', U.hi, [
+    ['TARGETS', R.kills + ' / ' + R.total], ['EARNED', 'CR ' + fmtCr(R.earned)],
+    [R.first ? 'CLEAR BONUS' : 'REPLAY BONUS', 'CR ' + fmtCr(R.bonus)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]],
+    [['CONTINUE', afterDebrief]]);
+}
+function drawFailed(U) {
+  const R = G.report;
+  report(U, 'SHIP LOST', U.warn, [
+    ['TARGETS', R.kills + ' / ' + R.total], ['EARNED, AND KEPT', 'CR ' + fmtCr(R.earned)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]],
+    [['RETRY', () => launch(G.cur)], ['HANGAR', () => { Sfx.ui(); goHangar(); }]]);
+}
+function drawEnding(U) {
+  dither(0, 0, VW, VH, U.bg);
+  const w = 220, h = 112, x = (VW - w) / 2, y0 = 52;
+  panel(x, y0, w, h, U); txtC('CHAPTER ONE COMPLETE', VW / 2, y0 + 10, U.hi);
+  fill(x + 10, y0 + 23, w - 20, 1, U.line);
+  let y = y0 + 32;
+  for (const ln of wrapText('THE CROWN IS DOWN AND THE SKY OVER THE CAPITAL IS QUIET. FOR NOW.', 32)) { txtC(ln, VW / 2, y, U.fg); y += 10; }
+  tinyC('EVERY MISSION STAYS OPEN FOR REPLAY', VW / 2, y + 6, U.dim);
+  menuRow('BACK TO HANGAR', VW / 2, y0 + h - 22, w - 24, () => { Sfx.ok(); G.tab = 0; goHangar(); }, U);
+}
+
+/* ---------- frame ---------- */
+function musicKey() {
+  if (!inFlight()) return G.state === 'title' ? 'title' : 'hangar';
+  if (G.mission && G.mission.boss) return 'boss';
+  return G.cur.music || (G.cur.special ? 'special' : 'mission');
+}
+function step(dt) {
+  applyLook();
+  clearUi();
+  if (G.state === 'play') {
+    const M = G.mission, I = M.input;
+    I.kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+    I.ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    I.fire = opts.autofire || !!keys[' '] || G.ptr.down;
+    M.update(dt);
+    if (M.result) finish(M.result);
+  }
+  const U = G.T.ui;
+  switch (G.state) {
+    case 'title': G.bg.update(dt); G.bg.render(ctx); drawTitle(U); break;
+    case 'hangar': G.bg.update(dt); G.bg.render(ctx); drawHangar(U); break;
+    case 'ending': G.bg.update(dt); G.bg.render(ctx); drawEnding(U); break;
+    case 'play': G.mission.render(ctx); break;
+    case 'pause': G.mission.render(ctx); drawPause(U); break;
+    case 'debrief': G.mission.render(ctx); drawDebrief(U); break;
+    case 'failed': G.mission.render(ctx); drawFailed(U); break;
+  }
+  if (ui.n && getSel() >= ui.n) setSel(ui.n - 1);
+  if (G.toast) {
+    G.toast.t -= dt;
+    if (G.toast.t <= 0) G.toast = null;
+    else { const s = G.toast.s, w = tinyW(s) + 10, x = Math.round((VW - w) / 2), y = G.state === 'play' ? 36 : VH - 34; fill(x, y, w, 11, U.bg); box(x, y, w, 11, U.line); tiny(s, x + 5, y + 3, U.fg); }
+  }
+  if (G.T.bloom) bloomCtx.drawImage(cv, 0, 0);
+  Music.play(musicKey());
+}
+let last = performance.now();
+function frame(now) { const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(frame); }
+
+/* ---------- input ---------- */
+const ptrPos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height }; };
+function itemAt(x, y) { for (let i = ui.items.length - 1; i >= 0; i--) { const it = ui.items[i]; if (x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h) return it; } return null; }
+addEventListener('pointermove', e => {
+  const q = ptrPos(e);
+  if (G.state === 'play' && G.mission) {
+    const I = G.mission.input;
+    if (e.pointerType === 'touch') { if (G.ptr.down) { I.x = clamp(I.x + (q.x - G.ptr.x) * 1.4, 0, VW); I.y = clamp(I.y + (q.y - G.ptr.y) * 1.4, 0, VH); I.ptr = true; } }
+    else { I.x = q.x; I.y = q.y; I.ptr = true; }
+  } else { const it = itemAt(q.x, q.y); if (it && it.k >= 0 && it.k !== getSel()) { setSel(it.k); G.confirmNew = false; } }
+  G.ptr.x = q.x; G.ptr.y = q.y;
+});
+cv.addEventListener('pointerdown', e => {
+  Sfx.init(); Music.kick(); cv.focus();
+  const q = ptrPos(e); G.ptr.x = q.x; G.ptr.y = q.y;
+  if (G.state === 'play') {
+    if (e.button === 2) G.mission.input.nova = true;
+    else { G.ptr.down = true; if (e.pointerType === 'touch') { const I = G.mission.input, p = G.mission.p; I.x = p.x; I.y = p.y; I.ptr = true; } }
+    e.preventDefault(); return;
+  }
+  if (e.button !== 0) return;
+  const it = itemAt(q.x, q.y);
+  if (it) { if (it.k >= 0) setSel(it.k); if (it.dis) Sfx.no(); else it.act(); }
+});
+addEventListener('pointerup', () => { G.ptr.down = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const keyOf = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  Sfx.init(); Music.kick();
+  const k = keyOf(e);
+  if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ' || k === 'Tab') e.preventDefault();
+  if (!e.repeat) {
+    if (k === 'm') { toggleMute(); return; }
+    if (k === '[') { cycleLook('p', -1); return; }
+    if (k === ']') { cycleLook('p', 1); return; }
+    if (k === '-') { cycleLook('d', -1); return; }
+    if (k === '=') { cycleLook('d', 1); return; }
+    if (k === '0') { autoLook(); return; }
+  }
+  if (G.state === 'play') {
+    keys[k] = true; if (e.repeat) return;
+    if (k === 'Escape' || k === 'p' || k === 'Enter') pause();
+    else if (k === 'x' || k === 'Shift' || k === 'Tab') swapSec();
+    else if (k === 'b') G.mission.input.nova = true;
+    else if (k === 'f') toggleAuto();
+    return;
+  }
+  const up = k === 'ArrowUp' || k === 'w', down = k === 'ArrowDown' || k === 's';
+  if ((up || down) && ui.n) { setSel(mod(getSel() + (down ? 1 : -1), ui.n)); G.confirmNew = false; Sfx.ui(); }
+  else if ((k === 'ArrowLeft' || k === 'a') && ui.onLR) ui.onLR(-1);
+  else if ((k === 'ArrowRight' || k === 'd') && ui.onLR) ui.onLR(1);
+  else if ((k === 'Enter' || k === ' ') && !e.repeat) { const it = ui.items.find(i => i.k === getSel()); if (it) { if (it.dis) Sfx.no(); else it.act(); } }
+  else if ((k === 'Escape' || k === 'p') && ui.onBack && !e.repeat) ui.onBack();
+});
+addEventListener('keyup', e => { delete keys[keyOf(e)]; });
+addEventListener('blur', () => { for (const k in keys) delete keys[k]; pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+/* ---------- boot ---------- */
+function start(data) {
+  readStore();
+  if (data && data.save) { save = Object.assign(freshSave(), data.save); hasSave = true; }
+  Sfx.setMuted(opts.mute); Music.setMuted(opts.mute);
+  document.body.classList.toggle('nofx', !opts.fx);
+  applyLook(); fit(); new ResizeObserver(fit).observe(stage);
+  requestAnimationFrame(frame);
+}
+const hotApi = window.claude && window.claude.hot;
+if (hotApi && hotApi.snapshot) hotApi.snapshot(() => ({ save: hasSave ? save : null }));
+if (hotApi && hotApi.ready) hotApi.ready(start); else start((hotApi && hotApi.data) || {});
+
+/* handle for tuning from the console: BR.G.mission, BR.launch(BR.MISSIONS[2]), BR.give(50000) */
+window.BR = { G, MISSIONS, opts, launch: m => { G.cur = m; G.lo = loadout(); G.T = null; go('play'); applyLook(); G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits }); }, give: n => { save.credits += n; storeSave(); }, get save() { return save; } };
+})();
