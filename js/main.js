@@ -7,17 +7,41 @@ const root = document.documentElement;
 
 /* ---------- save: progress and options live in this browser only ---------- */
 const SAVE_KEY = 'bitraptor.save.v1', OPTS_KEY = 'bitraptor.opts.v1';
-const freshSave = () => ({ credits: 0, cannon: 1, seek: 0, scat: 0, lance: 0, plating: 0, regen: 0, nova: 1, active: null, cleared: {} });
+const freshSave = () => ({ credits: 0, cannon: 1, seek: 0, scat: 0, lance: 0, plating: 0, regen: 0, nova: 1, active: null, cleared: {}, intel: {} });
 const opts = { autofire: true, mute: false, fx: true, d: null, p: null };
 let save = freshSave(), hasSave = false;
 function readStore() {
   try { const o = JSON.parse(localStorage.getItem(OPTS_KEY)); if (o) Object.assign(opts, o); } catch (e) { /* storage may be unavailable */ }
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.credits === 'number') { save = Object.assign(freshSave(), s); save.cleared = s.cleared || {}; hasSave = true; } } catch (e) { /* start fresh */ }
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.credits === 'number') { save = Object.assign(freshSave(), s); save.cleared = s.cleared || {}; save.intel = s.intel || oldIntel(save.cleared); hasSave = true; } } catch (e) { /* start fresh */ }
   if (opts.d && !byId(DETAILS, opts.d)) opts.d = null;
   if (opts.p && !byId(PALETTES, opts.p)) opts.p = null;
 }
 function storeSave() { hasSave = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* play on without saving */ } }
 function storeOpts() { try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
+
+/* ---------- intel: one file per enemy type. save.intel[id] is how many you have destroyed; a missing id is a closed file ---------- */
+const FILES = INTEL.map(e => {
+  const B = BOSSES[e.id];
+  const seen = MISSIONS.filter(m => B ? m.boss === e.id : e.id === 'turret' ? m.ter.tur > 0
+    : m.script.some(w => WAVE_FOE[w[1]] === e.id) || (!!m.boss && BOSSES[m.boss].phases.some(ph => ph.some(st => WAVE_FOE[st[0]] === e.id))));
+  return { id: e.id, B, D: B || FOE[e.id], seen, name: B ? B.name : e.name, spr: B ? B.spr : e.id, cls: e.cls, gun: e.gun, note: e.note };
+});
+/* a save from before the files existed: open what its cleared missions must have met, with no count */
+function oldIntel(cleared) { const o = {}; for (const f of FILES) if (f.seen.some(m => cleared[m.id])) o[f.id] = 0; return o; }
+const STEP_TEXT = {
+  fan: st => 'AIMED FAN OF ' + st[1], ring: st => 'RING OF ' + st[1], twin: (st, B) => B.guns.length + '-GUN VOLLEY', stream: () => 'AIMED STREAM', spiral: () => 'DOUBLE SPIRAL',
+  drones: st => st[1] + ' ' + byId(FILES, 'drone').name + 'S', darts: st => st[1] + ' ' + byId(FILES, 'dart').name + 'S',
+};
+/* one boss phase as a list of its attacks, wrapped between attacks to fit the file page */
+function phaseLines(B, ph) {
+  const out = [], n = {}, lines = [''];
+  for (const st of ph) { const f = STEP_TEXT[st[0]]; if (!f) continue; const t = f(st, B); if (n[t]) n[t]++; else { n[t] = 1; out.push(t); } }
+  out.forEach((t, i) => {
+    const s = (n[t] > 1 ? t + ' X' + n[t] : t) + (i < out.length - 1 ? ',' : ''), L = lines.length - 1;
+    if (lines[L] && (lines[L] + ' ' + s).length > 30) lines.push(s); else lines[L] += (lines[L] ? ' ' : '') + s;
+  });
+  return lines;
+}
 
 /* ---------- state ---------- */
 const G = { state: 'title', tab: 0, sels: {}, mission: null, lo: null, cur: null, bg: null, bgId: null, T: null, toast: null, confirmNew: false, report: null, ptr: { x: -1, y: -1, down: false } };
@@ -94,13 +118,19 @@ function launch(m) {
   Sfx.ok();
   if (touchUi && flyTip) { flyTip = false; G.toast = { s: 'DRAG ANYWHERE TO FLY', t: 3.5 }; }
 }
-function bank() { const M = G.mission; save.nova = G.lo.nova; save.active = G.lo.active; save.credits += M.stats.earned; M.shake = 0; }
+/* bank a sortie's takings, win or lose; returns how many intel files it opened */
+function bank() {
+  const M = G.mission, d = M.stats.downed; let opened = 0;
+  save.nova = G.lo.nova; save.active = G.lo.active; save.credits += M.stats.earned; M.shake = 0;
+  for (const k in d) { if (save.intel[k] == null) opened++; save.intel[k] = (save.intel[k] || 0) + d[k]; }
+  return opened;
+}
 function finish(res) {
   const M = G.mission, m = G.cur, first = !save.cleared[m.id]; let bonus = 0;
-  bank();
+  const intel = bank();
   if (res === 'clear') { bonus = first ? m.bonus : Math.round(m.bonus * 0.25); save.cleared[m.id] = true; save.credits += bonus; }
   storeSave();
-  G.report = { earned: M.stats.earned, bonus, first, kills: M.stats.kills, total: M.stats.total, final: res === 'clear' && first && m.id === MISSIONS[MISSIONS.length - 1].id };
+  G.report = { earned: M.stats.earned, bonus, first, kills: M.stats.kills, total: M.stats.total, intel, final: res === 'clear' && first && m.id === MISSIONS[MISSIONS.length - 1].id };
   go(res === 'clear' ? 'debrief' : 'failed'); setSel(0);
 }
 function afterDebrief() {
@@ -112,7 +142,7 @@ function afterDebrief() {
 }
 function pause() { if (G.state !== 'play') return; go('pause'); setSel(0); Sfx.ui(); }
 function resume() { if (G.state !== 'pause') return; go('play'); Sfx.ui(); }
-function abort() { bank(); storeSave(); Sfx.ui(); goHangar(); }
+function abort() { const n = bank(); storeSave(); Sfx.ui(); goHangar(); if (n) toast('NEW INTEL FILES: ' + n); }
 function swapSec() {
   const lo = G.lo, own = SEC_ORDER.filter(k => lo.sec[k] > 0); if (!own.length) { Sfx.no(); return; }
   lo.active = own[mod(own.indexOf(lo.active) + 1, own.length)]; Sfx.ui();
@@ -187,23 +217,24 @@ function drawTitle(U) {
   tinyC(!touchUi ? 'ARROWS AND ENTER, OR THE MOUSE' : upright ? 'TURN SIDEWAYS FOR A BIGGER SCREEN' : 'TAP A ROW TO PICK IT, THEN OK', VW / 2, VH - 10, U.dim);
 }
 
-const TABS = ['MISSIONS', 'ARMORY', 'SETUP'];
-const FOOT = ['UP/DOWN PICK - ENTER LAUNCH - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER BUY - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER CHANGE - LEFT/RIGHT TABS - ESC TITLE'];
-const FOOT_TOUCH = ['TAP A MISSION, THEN LAUNCH', 'TAP AN ITEM, THEN BUY OR UPGRADE', 'TAP A ROW TO PICK IT, AGAIN TO CHANGE IT'];
+const TABS = ['MISSIONS', 'ARMORY', 'INTEL', 'SETUP'];
+const RULES = 'ENEMY SHOT: 1 SHIELD UNIT - RAM: 2 - COMMAND SHIP RAM: 3 - ARMOR 1 = ONE BOLT';
+const FOOT = ['UP/DOWN PICK - ENTER LAUNCH - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER BUY - LEFT/RIGHT TABS - ESC TITLE', RULES, 'UP/DOWN PICK - ENTER CHANGE - LEFT/RIGHT TABS - ESC TITLE'];
+const FOOT_TOUCH = ['TAP A MISSION, THEN LAUNCH', 'TAP AN ITEM, THEN BUY OR UPGRADE', RULES, 'TAP A ROW TO PICK IT, AGAIN TO CHANGE IT'];
 function setTab(i) { if (i !== G.tab) { G.tab = i; clearUi(); Sfx.ui(); } }
 function drawHangar(U) {
   dither(0, 0, VW, VH, U.bg);
   fill(0, 0, VW, 33, U.bg); fill(0, 33, VW, 1, U.line);
   txt('HANGAR', 8, 5, U.hi); txtR('CR ' + fmtCr(save.credits), VW - 8, 5, U.fg);
   TABS.forEach((n, i) => {
-    const x = 8 + i * 72, on = G.tab === i;
-    fill(x, 17, 68, 13, on ? U.sel : U.panel); if (!on) box(x, 17, 68, 13, U.line);
-    txtC(n, x + 34, 20, on ? U.selfg : U.dim); hot(x, 17, 68, 13, () => setTab(i));
+    const x = 8 + i * 77, on = G.tab === i;
+    fill(x, 17, 73, 13, on ? U.sel : U.panel); if (!on) box(x, 17, 73, 13, U.line);
+    txtC(n, x + 37, 20, on ? U.selfg : U.dim); hot(x, 17, 73, 13, () => setTab(i));
   });
   ui.onLR = d => setTab(mod(G.tab + d, TABS.length));
   ui.onBack = () => { Sfx.ui(); goTitle(); };
   panel(6, 37, 166, 165, U); panel(176, 37, 138, 165, U);
-  if (G.tab === 0) tabMissions(U); else if (G.tab === 1) tabArmory(U); else tabSetup(U);
+  [tabMissions, tabArmory, tabIntel, tabSetup][G.tab](U);
   fill(0, 206, VW, 18, U.bg); fill(0, 206, VW, 1, U.line);
   tinyC((touchUi ? FOOT_TOUCH : FOOT)[G.tab], VW / 2, 213, U.dim);
 }
@@ -260,6 +291,48 @@ function tabArmory(U) {
   if (can) button(it.consumable || L === 0 ? 'BUY' : 'UPGRADE', 181, 183, 128, () => buy(it), U);
   else tiny('NOT ENOUGH CREDITS', x, 188, U.warn);
 }
+function tabIntel(U) {
+  const A = getArt(G.T), x = 181; let have = 0;
+  FILES.forEach((f, i) => {
+    const y = 40 + i * 12 + (f.B ? 3 : 0), n = save.intel[f.id], open = n != null, sel = row(9, y, 160, 12, () => {});
+    if (open) have++;
+    if (sel) fill(9, y, 160, 12, U.sel);
+    txt(open ? f.name : '???', 13, y + 3, sel ? U.selfg : !open ? U.dim : f.B ? U.warn : U.fg);
+    if (n > 0) tinyR('X' + fmtCr(n), 165, y + 4, sel ? U.selfg : U.dim);
+  });
+  const f = FILES[Math.min(getSel(), FILES.length - 1)], n = save.intel[f.id], B = f.B, m = f.seen[0];
+  const where = m ? (m.special ? 'SPECIAL OP ' : 'MISSION ') + m.tag : '';
+  tinyR('FILES ' + have + '/' + FILES.length, 309, 192, U.dim);
+  if (n == null) {
+    tiny('NO FILE YET', x, 42, U.dim); txt('???', x, 50, U.hi);
+    para('DESTROY ONE TO OPEN ITS FILE.', x, 66, 21, U.fg);
+    if (m) { tiny(B ? 'A COMMAND SHIP, REPORTED OVER' : 'FIRST REPORTED OVER', x, 94, U.dim); txt(m.name, x, 103, U.fg); tiny(where, x, 114, U.dim); }
+    return;
+  }
+  tiny(n > 0 ? 'DESTROYED ' + fmtCr(n) : 'ON FILE', x, 192, U.dim);
+  const im = A.spr[f.spr];
+  if (B) {
+    tiny('COMMAND SHIP - ' + where, x, 42, U.warn); txt(f.name, x, 50, U.hi);
+    fill(x, 61, 128, 52, U.bg); box(x, 61, 128, 52, U.line);
+    ctx.drawImage(im, x + 64 - (im.width >> 1), 87 - (im.height >> 1));
+    tiny('ARMOR ' + fmtCr(B.hp), x, 118, U.fg); tinyR('BOUNTY CR ' + fmtCr(B.cr), 309, 118, U.fg);
+    tiny('CHANGES PHASE AS ITS ARMOR FALLS', x, 127, U.dim);
+    let y = 137;
+    B.phases.forEach((ph, i) => { phaseLines(B, ph).forEach((ln, k) => { if (!k) tiny(String(i + 1), x, y, U.hi); tiny(ln, x + 8, y, U.fg); y += 7; }); y += 2; });
+    return;
+  }
+  /* small craft are drawn at twice their flight size so the file photo reads */
+  const D = f.D, hp = (f.seen.length ? f.seen : [{ hp: 1 }]).map(s => Math.ceil(D.hp * s.hp)), lo = Math.min(...hp), hi = Math.max(...hp), pct = v => Math.round(v * 100) + '%';
+  tiny(f.cls, x, 42, U.dim); txt(f.name, x, 50, U.hi);
+  fill(x, 61, 54, 38, U.bg); box(x, 61, 54, 38, U.line);
+  ctx.drawImage(im, x + 27 - im.width, 80 - im.height, im.width * 2, im.height * 2);
+  [['ARMOR', lo === hi ? String(lo) : lo + ' TO ' + hi], ['BOUNTY', 'CR ' + fmtCr(D.cr)],
+    ['CHIP DROP', !D.coin ? '-' : D.coin >= 1 ? 'X' + (D.coins || 1) : pct(D.coin)], ['CELL DROP', D.cell ? pct(D.cell) : '-']]
+    .forEach((r, i) => { tiny(r[0], 240, 63 + i * 9, U.dim); tinyR(r[1], 309, 63 + i * 9, U.fg); });
+  tiny('WEAPON', x, 104, U.dim); tiny(f.gun, x + 28, 104, U.fg);
+  para(f.note, x, 114, 21, U.fg);
+  tiny('SEEN IN', x, 184, U.dim); tiny(f.seen.map(s => s.tag).join(' '), x + 32, 184, U.fg);
+}
 function tabSetup(U) {
   const rows = [
     ['DETAIL', opts.d ? byId(DETAILS, opts.d).name : 'AUTO', () => cycleLook('d', 1)],
@@ -303,17 +376,18 @@ function report(U, title, tcol, lines, rows) {
   y += 4;
   rows.forEach(r => { menuRow(r[0], VW / 2, y, w - 24, r[1], U); y += 15; });
 }
+const newFiles = (R, U) => R.intel ? [['NEW INTEL FILES', String(R.intel), U.hi]] : [];
 function drawDebrief(U) {
   const R = G.report;
   report(U, 'MISSION COMPLETE', U.hi, [
     ['TARGETS', R.kills + ' / ' + R.total], ['EARNED', 'CR ' + fmtCr(R.earned)],
-    [R.first ? 'CLEAR BONUS' : 'REPLAY BONUS', 'CR ' + fmtCr(R.bonus)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]],
+    [R.first ? 'CLEAR BONUS' : 'REPLAY BONUS', 'CR ' + fmtCr(R.bonus)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]].concat(newFiles(R, U)),
     [['CONTINUE', afterDebrief]]);
 }
 function drawFailed(U) {
   const R = G.report;
   report(U, 'SHIP LOST', U.warn, [
-    ['TARGETS', R.kills + ' / ' + R.total], ['EARNED, AND KEPT', 'CR ' + fmtCr(R.earned)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]],
+    ['TARGETS', R.kills + ' / ' + R.total], ['EARNED, AND KEPT', 'CR ' + fmtCr(R.earned)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]].concat(newFiles(R, U)),
     [['RETRY', () => launch(G.cur)], ['HANGAR', () => { Sfx.ui(); goHangar(); }]]);
 }
 function drawEnding(U) {
@@ -490,6 +564,6 @@ const hotApi = window.claude && window.claude.hot;
 if (hotApi && hotApi.snapshot) hotApi.snapshot(() => ({ save: hasSave ? save : null }));
 if (hotApi && hotApi.ready) hotApi.ready(start); else start((hotApi && hotApi.data) || {});
 
-/* handle for tuning from the console: BR.G.mission, BR.launch(BR.MISSIONS[2]), BR.give(50000) */
-window.BR = { G, MISSIONS, opts, launch: m => { G.cur = m; G.lo = loadout(); G.T = null; go('play'); applyLook(); G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits }); }, give: n => { save.credits += n; storeSave(); }, get save() { return save; } };
+/* handle for tuning from the console: BR.G.mission, BR.launch(BR.MISSIONS[2]), BR.give(50000), BR.intel() to open every intel file */
+window.BR = { G, MISSIONS, opts, launch: m => { G.cur = m; G.lo = loadout(); G.T = null; go('play'); applyLook(); G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits }); }, give: n => { save.credits += n; storeSave(); }, intel: () => { for (const f of FILES) if (save.intel[f.id] == null) save.intel[f.id] = 0; storeSave(); }, get save() { return save; } };
 })();

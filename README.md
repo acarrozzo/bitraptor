@@ -6,7 +6,7 @@ An original retro vertical scrolling shooter that runs in the browser. Plain HTM
 
 | Path | What it is |
 |---|---|
-| `index.html`, `js/` | The game. Chapter One has six missions, six bosses, a hangar shop and a look switcher. |
+| `index.html`, `js/` | The game. Chapter One has six missions, six bosses, a hangar shop, enemy intel files and a look switcher. |
 | `sound-lab/` | A page for auditioning every sound effect in several synth voices (sixteen each for the cannon and the explosions) and tuning pitch, length, volume and shot-to-shot variation. |
 | `style-options/` | The visual style mixer: five detail styles crossed with six palettes, on a live scene. |
 
@@ -49,13 +49,21 @@ A touch device gets an edge-to-edge screen and a deck of buttons: under the scre
 
 Setup has a FULL SCREEN row in browsers that allow it. To try the touch layout with a mouse, add `?touch` to the address.
 
+## Intel
+
+The hangar's INTEL tab keeps a file on each of the seven enemy types and six command ships. A file opens the first time you destroy one, whether or not you finish the mission, and the report at the end of a sortie says how many new files it opened.
+
+A file shows the enemy's name, armor, bounty, drop chances, weapon and behavior, the missions it appears in, and how many you have destroyed. A command ship's file lists its attacks phase by phase. An unopened file says where that enemy was first reported.
+
+The numbers are read from the game data, so they follow any retuning. The names, weapon lines and behavior notes are written in the `INTEL` list in `js/data.js`. To open every file while testing, run `BR.intel()` in the browser console.
+
 ## Where to change things
 
 All of it lives in `js/`.
 
 | File | Holds |
 |---|---|
-| `data.js` | Missions and their wave timings, enemy stats, boss attack patterns, shop prices. |
+| `data.js` | Missions and their wave timings, enemy stats, boss attack patterns, intel names and notes, shop prices. |
 | `looks.js` | Palettes, detail styles and every sprite. Sprites are drawn in code, so there are no image files. |
 | `audio.js` | The sound effects and the music slots. |
 | `mission.js` | The flight sim: terrain, weapons, enemies, bosses, pickups, HUD. |

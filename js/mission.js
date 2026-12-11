@@ -20,7 +20,7 @@ class Mission {
     this.pshots = []; this.msl = []; this.foes = []; this.eshots = []; this.booms = []; this.parts = []; this.floats = []; this.picks = []; this.clouds = [];
     for (let i = 0; i < 4; i++) this.clouds.push({ x: this.rng() * VW, y: this.rng() * VH, k: i % 3, v: 1.6 + this.rng() * 0.7 });
     this.boss = null; this.phase = 'run'; this.pt = 0; this.result = null; this.banner = null;
-    this.stats = { kills: 0, total: 0, earned: 0 };
+    this.stats = { kills: 0, total: 0, earned: 0, downed: {} }; // downed counts kills by enemy type, for the hangar's Intel files
     this.input = { x: VW / 2, y: VH * 0.82, ptr: false, kx: 0, ky: 0, fire: true, nova: false };
     this.shake = 0; this.novaT = 0; this.nx = 0; this.ny = 0; this.beam = null;
     if (!this.attract) this.say(def.special ? 'SPECIAL OP ' + def.tag : 'MISSION ' + def.tag, def.name, 2.8);
@@ -117,7 +117,7 @@ class Mission {
     if (f.hp <= 0) this.kill(f); else if (!quiet) { this.spark(x, y, 2); this.fx('hit'); }
   }
   kill(f) {
-    const D = FOE[f.type]; f.gone = true; this.stats.kills++;
+    const D = FOE[f.type]; f.gone = true; this.stats.kills++; this.down(f.type);
     this.booms.push({ x: f.x, y: f.y, t: 0, k: D.boom, wy: f.ground ? f.y - this.sI : null });
     if (f.type === 'heavy') for (let i = 0; i < 4; i++) this.booms.push({ x: f.x + (this.rng() - 0.5) * 26, y: f.y + (this.rng() - 0.5) * 16, t: -0.08 * (i + 1), k: 'm' });
     this.spark(f.x, f.y, D.boom === 's' ? 5 : 10);
@@ -126,6 +126,7 @@ class Mission {
     if (D.coin) for (let i = 0; i < (D.coins || 1); i++) if (this.rng() < D.coin) this.drop('coin', f.x, f.y);
     if (D.cell && this.rng() < D.cell) this.drop('cell', f.x, f.y);
   }
+  down(id) { this.stats.downed[id] = (this.stats.downed[id] || 0) + 1; }
   drop(k, x, y) { this.picks.push({ k, x, y, vx: (this.rng() - 0.5) * 50, vy: -30 - this.rng() * 30 }); }
   spark(x, y, n) {
     for (let i = 0; i < n; i++) { const a = this.rng() * 6.283, sp = 30 + this.rng() * 90; this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.2 + this.rng() * 0.3, k: 1 + (i % 2) }); }
@@ -142,7 +143,7 @@ class Mission {
     const b = this.boss; if (!b || b.dying > 0 || b.y < -b.def.hh) return;
     b.hp -= d; if (!quiet || ((this.time * 16) | 0) & 1) b.flash = 0.05;
     if (b.hp <= 0) {
-      b.hp = 0; b.dying = 2.4; b.bt = 0; b.stream = null; this.eshots.length = 0; this.stats.kills++;
+      b.hp = 0; b.dying = 2.4; b.bt = 0; b.stream = null; this.eshots.length = 0; this.stats.kills++; this.down(this.def.boss);
       this.credit(b.def.cr, b.x, b.y); this.say('', b.def.name + ' DOWN', 2.4);
     } else if (!quiet) { this.spark(x, y, 2); this.fx('hit'); }
   }

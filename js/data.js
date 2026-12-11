@@ -49,6 +49,29 @@ const BOSSES = {
       [['ring', 16], ['wait', 0.5], ['ring', 16], ['wait', 0.5], ['fan', 7, 1.4], ['wait', 0.7], ['spiral', 3, 0.055], ['wait', 0.6], ['darts', 5], ['wait', 0.8]]] },
 };
 
+/* Intel: the hangar's enemy files, in the order it lists them. A file opens the first time you destroy one of that type.
+   Armor, bounty, drops, attack phases and "seen in" are read from FOE, BOSSES and MISSIONS, so they follow any retuning.
+   Only the names, the weapon line (25 letters at most) and the notes (about 140) are written here. Bosses take their name from BOSSES. */
+const INTEL = [
+  { id: 'drone', name: 'SKIFF', cls: 'LIGHT FIGHTER', gun: 'ONE AIMED SHOT EACH',
+    note: "THE RAIDERS' WORKHORSE. FLIES A SET ROUTE IN LINES, VEES, ARCS AND WALLS. EACH ONE FIRES ONCE, THEN JUST KEEPS FLYING." },
+  { id: 'dart', name: 'NEEDLE', cls: 'DIVE RAMMER', gun: 'NONE. IT RAMS',
+    note: 'LINES UP ABOVE YOU, THEN LOCKS AND DIVES STRAIGHT DOWN. IT CANNOT TURN ONCE IT COMMITS, SO STEP ASIDE LATE.' },
+  { id: 'orb', name: 'DRIFT MINE', cls: 'FLOATING MINE', gun: 'RINGS OF 6 TO 8',
+    note: 'SINKS SLOWLY, THROWING RINGS OF SHOT. BURSTS INTO ONE MORE RING WHEN DESTROYED, SO KILL IT FROM A DISTANCE.' },
+  { id: 'gun', name: 'PICKET', cls: 'ESCORT GUNSHIP', gun: 'TWIN BOLTS, STRAIGHT DOWN',
+    note: 'COMES IN PAIRS THAT HOLD STATION UP TOP, OR ALONE ON A STRAFING RUN ACROSS THE SCREEN. ITS BOLTS ARE NEVER AIMED.' },
+  { id: 'heavy', name: 'MAULER', cls: 'HEAVY GUNSHIP', gun: 'DOWNWARD FAN OF 3 TO 5',
+    note: 'SLOW AND THICK-SKINNED. PARKS UP TOP AND RAKES THE LANES BELOW IT. ALWAYS DROPS TWO CREDIT CHIPS.' },
+  { id: 'turret', name: 'SENTRY', cls: 'GROUND EMPLACEMENT', gun: 'AIMED SHOTS',
+    note: 'A FIXED GUN ON HIGH GROUND. FIRES ONLY WHILE IT IS STILL AHEAD OF YOU. YOU FLY OVER IT, SO IT CANNOT BE RAMMED.' },
+  { id: 'crawler', name: 'CRAWLER', cls: 'GROUND ARMOR', gun: 'AIMED SHOTS',
+    note: 'HOVER ARMOR THAT CROSSES THE SCREEN IN A STAGGERED COLUMN. LIKE THE SENTRY, IT STOPS FIRING ONCE YOU DRAW LEVEL.' },
+  { id: 'bulwark' }, { id: 'thresher' }, { id: 'whiteout' }, { id: 'anvil' }, { id: 'prism' }, { id: 'crown' },
+];
+/* which enemy a mission wave or a boss call brings in */
+const WAVE_FOE = { snake: 'drone', vee: 'drone', swoop: 'drone', wall: 'drone', drones: 'drone', darts: 'dart', orbs: 'orb', pair: 'gun', strafe: 'gun', heavy: 'heavy', hovers: 'crawler' };
+
 /* Armory. `start` is the level a new pilot has; `prices[n]` buys the step from level start+n. */
 const SHOP = [
   { id: 'cannon', name: 'PULSE CANNON', start: 1, max: 4, prices: [2500, 7000, 16000],
