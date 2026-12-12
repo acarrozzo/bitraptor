@@ -51,11 +51,21 @@ Setup has a FULL SCREEN row in browsers that allow it. To try the touch layout w
 
 ## Intel
 
-The hangar's INTEL tab keeps a file on each of the seven enemy types and six command ships. A file opens the first time you destroy one, whether or not you finish the mission, and the report at the end of a sortie says how many new files it opened.
+The hangar's INTEL tab keeps a file on each of the seven enemy types and the six warlords who lead them. A file opens the first time you slay one, whether or not you finish the mission, and the report at the end of a sortie says how many new files it opened.
 
-A file shows the enemy's name, armor, bounty, drop chances, weapon and behavior, the missions it appears in, and how many you have destroyed. A command ship's file lists its attacks phase by phase. An unopened file says where that enemy was first reported.
+A file shows the enemy's name, armor, bounty, drop chances, weapon and behavior, the missions it appears in, and how many you have slain. A warlord's file lists its attacks phase by phase. An unopened file says where that enemy was first reported.
 
 The numbers are read from the game data, so they follow any retuning. The names, weapon lines and behavior notes are written in the `INTEL` list in `js/data.js`. To open every file while testing, run `BR.intel()` in the browser console.
+
+## Armory
+
+The hangar's ARMORY tab groups gear by how it is used: the main gun, which always fires; the secondary weapons, of which one fires at a time; ship systems, which are always on; and supplies, which are used up in flight.
+
+Each item shows a table of its numbers at the level you own and at the next one, with an arrow against every number the upgrade changes: bolts, damage, volleys per second, damage per second, speed and so on. Damage is in enemy armor points, the same unit the intel files use. The table and the flight code both read the `GEAR` table in `js/data.js`, so retuning a weapon there changes both.
+
+## Pickups
+
+A credit chip is always gold and a repair cell is always green, in every palette and detail style. The two colours are `PICKUP` in `js/looks.js`.
 
 ## Where to change things
 
@@ -63,7 +73,7 @@ All of it lives in `js/`.
 
 | File | Holds |
 |---|---|
-| `data.js` | Missions and their wave timings, enemy stats, boss attack patterns, intel names and notes, shop prices. |
+| `data.js` | Missions and their wave timings, enemy stats, boss attack patterns, intel names and notes, weapon numbers, shop prices. |
 | `looks.js` | Palettes, detail styles and every sprite. Sprites are drawn in code, so there are no image files. |
 | `audio.js` | The sound effects and the music slots. |
 | `mission.js` | The flight sim: terrain, weapons, enemies, bosses, pickups, HUD. |

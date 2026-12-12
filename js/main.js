@@ -12,25 +12,32 @@ const opts = { autofire: true, mute: false, fx: true, d: null, p: null };
 let save = freshSave(), hasSave = false;
 function readStore() {
   try { const o = JSON.parse(localStorage.getItem(OPTS_KEY)); if (o) Object.assign(opts, o); } catch (e) { /* storage may be unavailable */ }
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.credits === 'number') { save = Object.assign(freshSave(), s); save.cleared = s.cleared || {}; save.intel = s.intel || oldIntel(save.cleared); hasSave = true; } } catch (e) { /* start fresh */ }
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.credits === 'number') adopt(s); } catch (e) { /* start fresh */ }
   if (opts.d && !byId(DETAILS, opts.d)) opts.d = null;
   if (opts.p && !byId(PALETTES, opts.p)) opts.p = null;
+}
+/* the enemy ids from before they were renamed: an older save keeps its intel counts under the new ids */
+const OLD_IDS = { drone: 'goblin', dart: 'dartwing', orb: 'squid', gun: 'orc', heavy: 'ogre', turret: 'sentry', crawler: 'scorpion',
+  bulwark: 'goblinChief', thresher: 'hillOgre', whiteout: 'cyclops', anvil: 'lizardKing', prism: 'fallenAngel', crown: 'darkPrince' };
+function adopt(s) {
+  save = Object.assign(freshSave(), s); save.cleared = s.cleared || {}; save.intel = Object.assign({}, s.intel || oldIntel(save.cleared)); hasSave = true;
+  for (const k in OLD_IDS) if (k in save.intel) { const id = OLD_IDS[k]; save.intel[id] = (save.intel[id] || 0) + save.intel[k]; delete save.intel[k]; }
 }
 function storeSave() { hasSave = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* play on without saving */ } }
 function storeOpts() { try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
 
-/* ---------- intel: one file per enemy type. save.intel[id] is how many you have destroyed; a missing id is a closed file ---------- */
+/* ---------- intel: one file per enemy type. save.intel[id] is how many you have slain; a missing id is a closed file ---------- */
 const FILES = INTEL.map(e => {
   const B = BOSSES[e.id];
-  const seen = MISSIONS.filter(m => B ? m.boss === e.id : e.id === 'turret' ? m.ter.tur > 0
+  const seen = MISSIONS.filter(m => B ? m.boss === e.id : e.id === 'sentry' ? m.ter.tur > 0
     : m.script.some(w => WAVE_FOE[w[1]] === e.id) || (!!m.boss && BOSSES[m.boss].phases.some(ph => ph.some(st => WAVE_FOE[st[0]] === e.id))));
-  return { id: e.id, B, D: B || FOE[e.id], seen, name: B ? B.name : e.name, spr: B ? B.spr : e.id, cls: e.cls, gun: e.gun, note: e.note };
+  return { id: e.id, B, D: B || FOE[e.id], seen, name: B ? B.name : e.name, cls: e.cls, gun: e.gun, note: e.note };
 });
 /* a save from before the files existed: open what its cleared missions must have met, with no count */
 function oldIntel(cleared) { const o = {}; for (const f of FILES) if (f.seen.some(m => cleared[m.id])) o[f.id] = 0; return o; }
 const STEP_TEXT = {
-  fan: st => 'AIMED FAN OF ' + st[1], ring: st => 'RING OF ' + st[1], twin: (st, B) => B.guns.length + '-GUN VOLLEY', stream: () => 'AIMED STREAM', spiral: () => 'DOUBLE SPIRAL',
-  drones: st => st[1] + ' ' + byId(FILES, 'drone').name + 'S', darts: st => st[1] + ' ' + byId(FILES, 'dart').name + 'S',
+  fan: st => 'AIMED FAN OF ' + st[1], ring: st => 'RING OF ' + st[1], twin: (st, B) => 'VOLLEY OF ' + B.guns.length, stream: () => 'AIMED STREAM', spiral: () => 'DOUBLE SPIRAL', beam: () => 'EYE BEAM',
+  goblins: st => st[1] + ' ' + byId(FILES, 'goblin').name + 'S', dartwings: st => st[1] + ' ' + byId(FILES, 'dartwing').name + 'S',
 };
 /* one boss phase as a list of its attacks, wrapped between attacks to fit the file page */
 function phaseLines(B, ph) {
@@ -150,7 +157,7 @@ function swapSec() {
 const priceOf = it => { const L = save[it.id]; if (L >= it.max) return null; return it.consumable ? it.prices[0] : it.prices[L - it.start]; };
 function buy(it) {
   const price = priceOf(it); if (price == null || save.credits < price) { Sfx.no(); return; }
-  save.credits -= price; save[it.id]++; if (it.sec && !save.active) save.active = it.id;
+  save.credits -= price; save[it.id]++; if (it.cat === 'sec' && !save.active) save.active = it.id;
   storeSave(); Sfx.buy();
 }
 function cycleEquip() {
@@ -218,7 +225,7 @@ function drawTitle(U) {
 }
 
 const TABS = ['MISSIONS', 'ARMORY', 'INTEL', 'SETUP'];
-const RULES = 'ENEMY SHOT: 1 SHIELD UNIT - RAM: 2 - COMMAND SHIP RAM: 3 - ARMOR 1 = ONE BOLT';
+const RULES = 'ENEMY SHOT: 1 SHIELD - RAM OR BEAM: 2 - WARLORD RAM: 3 - ARMOR 1 = ONE BOLT';
 const FOOT = ['UP/DOWN PICK - ENTER LAUNCH - LEFT/RIGHT TABS - ESC TITLE', 'UP/DOWN PICK - ENTER BUY - LEFT/RIGHT TABS - ESC TITLE', RULES, 'UP/DOWN PICK - ENTER CHANGE - LEFT/RIGHT TABS - ESC TITLE'];
 const FOOT_TOUCH = ['TAP A MISSION, THEN LAUNCH', 'TAP AN ITEM, THEN BUY OR UPGRADE', RULES, 'TAP A ROW TO PICK IT, AGAIN TO CHANGE IT'];
 function setTab(i) { if (i !== G.tab) { G.tab = i; clearUi(); Sfx.ui(); } }
@@ -256,35 +263,68 @@ function tabMissions(U) {
   if (isOpen(m)) button('LAUNCH', 181, 183, 128, () => launch(m), U);
   else { tiny('LOCKED', x, 181, U.warn); tiny('CLEAR ' + byId(MISSIONS, m.need).name + ' FIRST', x, 190, U.warn); }
 }
-function tabArmory(U) {
-  const own = SEC_ORDER.filter(k => save[k] > 0);
-  { const y = 41, sel = row(9, y, 160, 14, cycleEquip);
-    if (sel) fill(9, y, 160, 14, U.sel);
-    txt('EQUIPPED', 13, y + 4, sel ? U.selfg : U.hi); txtR(save.active ? SEC_NAME[save.active] : 'NONE', 165, y + 4, sel ? U.selfg : U.fg); }
-  SHOP.forEach((it, i) => {
-    const y = 56 + i * 15, L = save[it.id], sel = row(9, y, 160, 14, () => buy(it));
-    if (sel) fill(9, y, 160, 14, U.sel);
-    txt(it.name, 13, y + 4, sel ? U.selfg : L > 0 ? U.fg : U.dim);
-    for (let k = 0; k < it.max; k++) {
-      const px = 165 - (it.max - k) * 6;
-      if (k < L) fill(px, y + 4, 4, 6, sel ? U.selfg : U.hi); else box(px, y + 4, 4, 6, sel ? U.selfg : U.dim);
-    }
+/* The armory's numbers. Each stat row is [label, value at that level], worked out from GEAR, so the table follows any retuning.
+   A weapon's damage per second counts every bolt, missile or pellet as a hit. */
+const n1 = v => String(Math.round(v * 10) / 10);
+const DPS = { cannon: v => v.x.length * v.d / v.cool, seek: v => v.pairs * 2 * v.d / v.cool, scat: v => v.n * v.d / v.cool, lance: v => v.dps };
+const dpsOf = (id, L) => DPS[id](GEAR[id].lv[L - 1]);
+const shieldAt = L => GEAR.shield.base + GEAR.shield.per * L;
+const STATS = {
+  cannon: L => { const g = GEAR.cannon, v = g.lv[L - 1]; return [['BOLTS', v.x.length], ['DAMAGE EACH', n1(v.d)], ['VOLLEYS / SEC', n1(1 / v.cool)], ['DAMAGE / SEC', n1(DPS.cannon(v))], ['BOLT SPEED', g.speed]]; },
+  seek: L => { const g = GEAR.seek, v = g.lv[L - 1]; return [['MISSILES', v.pairs * 2], ['DAMAGE EACH', n1(v.d)], ['RELOAD', v.cool + ' S'], ['DAMAGE / SEC', n1(DPS.seek(v))], ['TOP SPEED', g.speed]]; },
+  scat: L => { const g = GEAR.scat, v = g.lv[L - 1]; return [['PELLETS', v.n], ['DAMAGE EACH', n1(v.d)], ['VOLLEYS / SEC', n1(1 / v.cool)], ['DAMAGE / SEC', n1(DPS.scat(v))], ['FAN WIDTH', Math.round(v.spread * 180 / Math.PI) + ' DEG'], ['PELLET SPEED', g.speed]]; },
+  lance: L => { const v = GEAR.lance.lv[L - 1]; return [['DAMAGE / SEC', n1(v.dps)], ['BEAM WIDTH', v.w * 2 + ' PX']]; },
+  plating: L => [['SHIELD UNITS', shieldAt(L) / 10]],
+  regen: L => { const r = GEAR.regen[L]; return [['ONE UNIT EVERY', r ? n1(10 / r) + ' S' : '-'], ['UNITS / MIN', n1(r * 6)], ['EMPTY TO FULL', r ? Math.round(shieldAt(save.plating) / r) + ' S' : '-']]; },
+  nova: () => [['DAMAGE', GEAR.nova.d], ['REACH', 'WHOLE SCREEN'], ['ENEMY FIRE', 'WIPED']],
+};
+/* Now and next level side by side; an arrow marks each number the upgrade changes. Gear you do not own yet shows level 1 alone. */
+function statTable(it, L, x, y, U) {
+  const f = STATS[it.id], now = L > 0 || it.cat === 'ship' || it.consumable ? f(L) : null, next = !it.consumable && L < it.max ? f(L + 1) : null;
+  tiny((it.consumable ? 'CARRIED ' : 'LEVEL ') + L + ' OF ' + it.max, x, y, U.dim);
+  if (now && next) { tinyR('NOW', 270, y, U.dim); tinyR('NEXT', 309, y, U.hi); } else if (next) tinyR('AT LEVEL 1', 309, y, U.hi);
+  fill(x, y + 7, 128, 1, U.line); y += 11;
+  (now || next).forEach((r, i) => {
+    tiny(r[0], x, y, U.dim);
+    if (now && next) {
+      const a = String(r[1]), b = String(next[i][1]);
+      tinyR(a, 270, y, U.fg); tinyR(b, 309, y, a === b ? U.dim : U.hi); if (a !== b) tiny('>', 274, y, U.hi);
+    } else tinyR(r[1], 309, y, now ? U.fg : U.hi);
+    y += 8;
   });
-  const idx = getSel(), x = 181; let y = 42;
-  if (idx === 0) {
-    txt('SECONDARY WEAPON', x, y, U.hi); y += 12;
-    y = para('FIRES ALONGSIDE THE CANNON. ' + (touchUi ? 'TAP SWAP IN FLIGHT TO CHANGE.' : 'PRESS X IN FLIGHT TO SWAP.'), x, y, 21, U.fg) + 4;
-    tiny('OWNED', x, y, U.dim); y += 8;
-    if (own.length) own.forEach(k => { txt(SEC_NAME[k], x, y, k === save.active ? U.hi : U.fg); y += 9; }); else txt('NONE YET', x, y, U.dim);
+  const foot = touchUi && it.footTouch || it.foot; if (foot) tiny(foot, x, y + 2, U.dim);
+}
+/* the list: a heading per category, with the EQUIPPED row heading the weapons it switches between */
+const ARMORY = SHOP_CATS.flatMap(cat => [{ head: cat }].concat(cat.id === 'sec' ? [{ cat }] : [], SHOP.filter(it => it.cat === cat.id).map(it => ({ cat, it }))));
+function tabArmory(U) {
+  const own = SEC_ORDER.filter(k => save[k] > 0), picks = []; let y = 38;
+  for (const e of ARMORY) {
+    if (e.head) { y += 4; tiny(e.head.name, 13, y, U.hi); tinyR(e.head.note, 165, y, U.dim); y += 8; continue; }
+    const it = e.it, sel = row(9, y, 160, 14, it ? () => buy(it) : cycleEquip); picks.push(e);
+    if (sel) fill(9, y, 160, 14, U.sel);
+    if (!it) { txt('EQUIPPED', 13, y + 4, sel ? U.selfg : U.hi); txtR(save.active ? SEC_NAME[save.active] : 'NONE', 165, y + 4, sel ? U.selfg : U.fg); y += 14; continue; }
+    const L = save[it.id], pips = 165 - it.max * 6;
+    if (it.id === save.active) fill(9, y + 1, 2, 12, sel ? U.selfg : U.hi); // the one that is equipped
+    txt(it.name, 13, y + 4, sel ? U.selfg : L > 0 ? U.fg : U.dim);
+    if (DPS[it.id] && L > 0) tinyR(n1(dpsOf(it.id, L)) + ' DPS', pips - 4, y + 5, sel ? U.selfg : U.dim);
+    for (let k = 0; k < it.max; k++) { const px = pips + k * 6; if (k < L) fill(px, y + 4, 4, 6, sel ? U.selfg : U.hi); else box(px, y + 4, 4, 6, sel ? U.selfg : U.dim); }
+    y += 14;
+  }
+  const e = picks[Math.min(getSel(), picks.length - 1)], x = 181;
+  tiny(e.cat.name + ' - ' + e.cat.note, x, 42, U.dim);
+  if (!e.it) {
+    txt('EQUIPPED WEAPON', x, 50, U.hi);
+    let yy = para('FIRES ALONGSIDE THE CANNON. ' + (touchUi ? 'TAP SWAP IN FLIGHT TO CHANGE.' : 'PRESS X IN FLIGHT TO SWAP.'), x, 62, 21, U.fg) + 4;
+    tiny('OWNED', x, yy, U.dim); fill(x, yy + 7, 128, 1, U.line); yy += 11;
+    if (own.length) own.forEach(k => { const on = k === save.active; txt(SEC_NAME[k], x, yy, on ? U.hi : U.fg); tinyR('LV ' + save[k] + ' - ' + n1(dpsOf(k, save[k])) + ' DPS', 309, yy + 1, on ? U.hi : U.dim); yy += 11; });
+    else txt('NONE YET', x, yy, U.dim);
     if (own.length > 1) button('SWAP', 181, 183, 128, cycleEquip, U);
     return;
   }
-  const it = SHOP[Math.min(idx - 1, SHOP.length - 1)], L = save[it.id], price = priceOf(it);
-  txt(it.name, x, y, U.hi); y += 12;
-  y = para(it.desc, x, y, 21, U.fg) + 4;
-  tiny((it.consumable ? 'CARRIED ' : 'LEVEL ') + L + ' OF ' + it.max, x, y, U.dim); y += 9;
-  if (it.lv && L > 0) { tiny('NOW: ' + it.lv[L - 1], x, y, U.dim); y += 8; }
-  if (it.lv && price != null) { tiny('NEXT: ' + it.lv[L], x, y, U.hi); y += 8; }
+  const it = e.it, L = save[it.id], price = priceOf(it);
+  txt(it.name, x, 50, U.hi);
+  para(it.desc, x, 62, 21, U.fg);
+  statTable(it, L, x, 92, U);
   if (price == null) { txt(it.consumable ? 'FULL' : 'MAXED', x, 186, U.dim); return; }
   const can = save.credits >= price;
   txt('CR ' + fmtCr(price), x, 170, can ? U.fg : U.warn);
@@ -305,14 +345,14 @@ function tabIntel(U) {
   tinyR('FILES ' + have + '/' + FILES.length, 309, 192, U.dim);
   if (n == null) {
     tiny('NO FILE YET', x, 42, U.dim); txt('???', x, 50, U.hi);
-    para('DESTROY ONE TO OPEN ITS FILE.', x, 66, 21, U.fg);
-    if (m) { tiny(B ? 'A COMMAND SHIP, REPORTED OVER' : 'FIRST REPORTED OVER', x, 94, U.dim); txt(m.name, x, 103, U.fg); tiny(where, x, 114, U.dim); }
+    para('SLAY ONE TO OPEN ITS FILE.', x, 66, 21, U.fg);
+    if (m) { tiny(B ? 'A WARLORD, REPORTED OVER' : 'FIRST REPORTED OVER', x, 94, U.dim); txt(m.name, x, 103, U.fg); tiny(where, x, 114, U.dim); }
     return;
   }
-  tiny(n > 0 ? 'DESTROYED ' + fmtCr(n) : 'ON FILE', x, 192, U.dim);
-  const im = A.spr[f.spr];
+  tiny(n > 0 ? 'SLAIN ' + fmtCr(n) : 'ON FILE', x, 192, U.dim);
+  const im = A.spr[f.id];
   if (B) {
-    tiny('COMMAND SHIP - ' + where, x, 42, U.warn); txt(f.name, x, 50, U.hi);
+    tiny('WARLORD - ' + where, x, 42, U.warn); txt(f.name, x, 50, U.hi);
     fill(x, 61, 128, 52, U.bg); box(x, 61, 128, 52, U.line);
     ctx.drawImage(im, x + 64 - (im.width >> 1), 87 - (im.height >> 1));
     tiny('ARMOR ' + fmtCr(B.hp), x, 118, U.fg); tinyR('BOUNTY CR ' + fmtCr(B.cr), 309, 118, U.fg);
@@ -321,7 +361,7 @@ function tabIntel(U) {
     B.phases.forEach((ph, i) => { phaseLines(B, ph).forEach((ln, k) => { if (!k) tiny(String(i + 1), x, y, U.hi); tiny(ln, x + 8, y, U.fg); y += 7; }); y += 2; });
     return;
   }
-  /* small craft are drawn at twice their flight size so the file photo reads */
+  /* the rank and file are drawn at twice their flight size so the file photo reads */
   const D = f.D, hp = (f.seen.length ? f.seen : [{ hp: 1 }]).map(s => Math.ceil(D.hp * s.hp)), lo = Math.min(...hp), hi = Math.max(...hp), pct = v => Math.round(v * 100) + '%';
   tiny(f.cls, x, 42, U.dim); txt(f.name, x, 50, U.hi);
   fill(x, 61, 54, 38, U.bg); box(x, 61, 54, 38, U.line);
@@ -396,7 +436,7 @@ function drawEnding(U) {
   panel(x, y0, w, h, U); txtC('CHAPTER ONE COMPLETE', VW / 2, y0 + 10, U.hi);
   fill(x + 10, y0 + 23, w - 20, 1, U.line);
   let y = y0 + 32;
-  for (const ln of wrapText('THE CROWN IS DOWN AND THE SKY OVER THE CAPITAL IS QUIET. FOR NOW.', 32)) { txtC(ln, VW / 2, y, U.fg); y += 10; }
+  for (const ln of wrapText('THE DARK PRINCE IS DOWN AND THE SKY OVER THE CAPITAL IS QUIET. FOR NOW.', 32)) { txtC(ln, VW / 2, y, U.fg); y += 10; }
   tinyC('EVERY MISSION STAYS OPEN FOR REPLAY', VW / 2, y + 6, U.dim);
   menuRow('BACK TO HANGAR', VW / 2, y0 + h - 22, w - 24, () => { Sfx.ok(); G.tab = 0; goHangar(); }, U);
 }
@@ -549,7 +589,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 /* ---------- boot ---------- */
 function start(data) {
   readStore();
-  if (data && data.save) { save = Object.assign(freshSave(), data.save); hasSave = true; }
+  if (data && data.save) adopt(data.save);
   Sfx.setMuted(opts.mute); Music.setMuted(opts.mute);
   document.body.classList.toggle('nofx', !opts.fx);
   /* a phone or tablet starts with the touch layout; any other device switches to it on its first touch. Add ?touch to the address to try it with a mouse. */

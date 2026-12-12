@@ -2,6 +2,9 @@
 /* Bit Raptor · mission: the flight sim. One Mission is one sortie: terrain, waves, weapons, boss, pickups, HUD.
    It never touches the save; main.js reads `result` and `stats` when the sortie ends. */
 const BOOM_DUR = { s: 0.34, m: 0.46, l: 0.62 };
+/* A boss's eye beam: seconds it charges (a guide line shows where it will land), seconds it fires, half-width in pixels, shield points per hit.
+   The charge and beam sounds in audio.js are cut to these two lengths. */
+const BEAM = { warm: 0.9, fire: 1.4, w: 5, dmg: 20 };
 
 class Mission {
   constructor(def, T, lo, opts) {
@@ -14,8 +17,8 @@ class Mission {
     this.rng = rng32(this.seed * 977 + 13);
     this.time = 0; this.t0 = 0; this.scroll = 0; this.sI = 0; this.rows = new Map(); this.drawnTop = Infinity;
     this.ev = 0; this.lv = def.lv; this.bsp = 0.9 + 0.1 * def.lv;
-    /* shield is counted in units of 10 points: 10 units to start, +2 per plating level. A bullet costs 1, a collision 2, ramming a boss 3. */
-    this.maxSh = 100 + 20 * lo.plating;
+    /* shield is counted in units of 10 points: 10 units to start, +2 per plating level. A bullet costs 1, a collision or a boss's beam 2, ramming a boss 3. */
+    this.maxSh = GEAR.shield.base + GEAR.shield.per * lo.plating;
     this.p = { x: VW / 2, y: VH * 0.82, vx: 0, cool: 0, scool: 0.5, sh: this.maxSh, inv: 0, dead: 0, hit: 0 };
     this.pshots = []; this.msl = []; this.foes = []; this.eshots = []; this.booms = []; this.parts = []; this.floats = []; this.picks = []; this.clouds = [];
     for (let i = 0; i < 4; i++) this.clouds.push({ x: this.rng() * VW, y: this.rng() * VH, k: i % 3, v: 1.6 + this.rng() * 0.7 });
@@ -60,7 +63,7 @@ class Mission {
     }
     if (spawn !== false && mod(r, 3) === 1) for (let c = 1; c < cols - 1; c += 3) {
       if (L[c] === 3 && L[c + 1] === 3 && L[c + 2] === 3 && up[c] === 3 && up[c + 1] === 3 && up[c + 2] === 3 && dn[c] === 3 && dn[c + 1] === 3 && dn[c + 2] === 3 && hash2(c, r, this.seed + 99) < this.def.ter.tur)
-        this.foe('turret', { mode: 'ground', ground: true, x: c * 8 + 4, wy: r * 8 + 4, y: r * 8 + 4 + this.sI, fire: 1 + this.rng() * 1.5 });
+        this.foe('sentry', { mode: 'ground', ground: true, x: c * 8 + 4, wy: r * 8 + 4, y: r * 8 + 4 + this.sI, fire: 1 + this.rng() * 1.5 });
     }
   }
   syncTerrain() {
@@ -79,16 +82,16 @@ class Mission {
   wave(kind, a, b) {
     const r = this.rng, quiet = () => this.lv === 1 && r() < 0.5;
     switch (kind) {
-      case 'snake': { const n = b || 5; for (let i = 0; i < n; i++) this.foe('drone', { mode: 'snake', dir: a || -1, delay: i * 0.32, fire: quiet() ? 99 : 0.9 + r() * 1.2 }); break; }
-      case 'vee': { const cx = VW * (a == null ? 0.5 : a); for (let i = -2; i <= 2; i++) this.foe('drone', { mode: 'vee', cx, ox: i * 17, oy: -Math.abs(i) * 12, fire: quiet() ? 99 : 1 + r() }); break; }
-      case 'swoop': { const n = b || 4; for (let i = 0; i < n; i++) this.foe('drone', { mode: 'swoop', dir: a || 1, delay: i * 0.26, fire: quiet() ? 99 : 1.1 + r() * 0.8 }); break; }
-      case 'wall': { const gap = Math.round((a == null ? 0.5 : a) * 8); for (let i = 0; i < 9; i++) { if (Math.abs(i - gap) <= 1) continue; this.foe('drone', { mode: 'fall', x: 24 + i * 34, fire: 99 }); } break; }
-      case 'pair': this.foe('gun', { mode: 'pair', bx: VW * 0.27, hold: 6, ph: 0, fire: 1.4 }); this.foe('gun', { mode: 'pair', bx: VW * 0.73, hold: 6, ph: Math.PI, fire: 2 }); break;
-      case 'strafe': { const dir = a || 1; this.foe('gun', { mode: 'strafe', dir, x: dir > 0 ? -14 : VW + 14, y: VH * 0.16, fire: 0.7 }); break; }
-      case 'heavy': this.foe('heavy', { mode: 'heavy', cx: VW * (a == null ? 0.5 : a), hold: 7, fire: 2 }); break;
-      case 'darts': { const n = a || 3; for (let i = 0; i < n; i++) this.foe('dart', { mode: 'dive', x: VW * (0.12 + 0.76 * r()), y: -12, vy: 60, delay: i * 0.3, fire: 99 }); break; }
-      case 'orbs': { const n = a || 3; for (let i = 0; i < n; i++) this.foe('orb', { mode: 'orb', x0: VW * (i + 1) / (n + 1), ph: r() * 6.28, delay: i * 0.45, fire: 1.2 + r() * 1.5 }); break; }
-      case 'hovers': { const n = a || 2, dir = b || 1; for (let i = 0; i < n; i++) this.foe('crawler', { mode: 'hover', ground: true, dir, x: dir > 0 ? -12 - i * 34 : VW + 12 + i * 34, y: VH * (0.12 + 0.1 * i), fire: 1 + r() }); break; }
+      case 'snake': { const n = b || 5; for (let i = 0; i < n; i++) this.foe('goblin', { mode: 'snake', dir: a || -1, delay: i * 0.32, fire: quiet() ? 99 : 0.9 + r() * 1.2 }); break; }
+      case 'vee': { const cx = VW * (a == null ? 0.5 : a); for (let i = -2; i <= 2; i++) this.foe('goblin', { mode: 'vee', cx, ox: i * 17, oy: -Math.abs(i) * 12, fire: quiet() ? 99 : 1 + r() }); break; }
+      case 'swoop': { const n = b || 4; for (let i = 0; i < n; i++) this.foe('goblin', { mode: 'swoop', dir: a || 1, delay: i * 0.26, fire: quiet() ? 99 : 1.1 + r() * 0.8 }); break; }
+      case 'wall': { const gap = Math.round((a == null ? 0.5 : a) * 8); for (let i = 0; i < 9; i++) { if (Math.abs(i - gap) <= 1) continue; this.foe('goblin', { mode: 'fall', x: 24 + i * 34, fire: 99 }); } break; }
+      case 'pair': this.foe('orc', { mode: 'pair', bx: VW * 0.27, hold: 6, ph: 0, fire: 1.4 }); this.foe('orc', { mode: 'pair', bx: VW * 0.73, hold: 6, ph: Math.PI, fire: 2 }); break;
+      case 'strafe': { const dir = a || 1; this.foe('orc', { mode: 'strafe', dir, x: dir > 0 ? -14 : VW + 14, y: VH * 0.16, fire: 0.7 }); break; }
+      case 'ogre': this.foe('ogre', { mode: 'ogre', cx: VW * (a == null ? 0.5 : a), hold: 7, fire: 2 }); break;
+      case 'dartwings': { const n = a || 3; for (let i = 0; i < n; i++) this.foe('dartwing', { mode: 'dive', x: VW * (0.12 + 0.76 * r()), y: -12, vy: 60, delay: i * 0.3, fire: 99 }); break; }
+      case 'squids': { const n = a || 3; for (let i = 0; i < n; i++) this.foe('squid', { mode: 'squid', x0: VW * (i + 1) / (n + 1), ph: r() * 6.28, delay: i * 0.45, fire: 1.2 + r() * 1.5 }); break; }
+      case 'scorpions': { const n = a || 2, dir = b || 1; for (let i = 0; i < n; i++) this.foe('scorpion', { mode: 'crawl', ground: true, dir, x: dir > 0 ? -12 - i * 34 : VW + 12 + i * 34, y: VH * (0.12 + 0.1 * i), fire: 1 + r() }); break; }
     }
   }
   es(x, y, vx, vy) { if (this.eshots.length < 500) this.eshots.push({ x, y, vx, vy }); }
@@ -102,12 +105,12 @@ class Mission {
   foeFire(f) {
     const u = this.bsp, p = this.p, L = this.lv, rate = 1 / (0.85 + 0.15 * L);
     switch (f.type) {
-      case 'drone': this.aim(f.x, f.y + 3, 88 * u); f.fire = 99; break;
-      case 'orb': this.ring(f.x, f.y, L >= 3 ? 8 : 6, 62 * u, f.t); f.fire = 2.6 * rate; break;
-      case 'gun': this.es(f.x - 6, f.y + 7, 0, 120 * u); this.es(f.x + 6, f.y + 7, 0, 120 * u); f.fire = (f.mode === 'strafe' ? 0.55 : 1.25) * rate; break;
-      case 'heavy': this.fan(f.x, f.y + 8, L >= 3 ? 5 : 3, L >= 3 ? 1.0 : 0.64, 100 * u, false); f.fire = 1.5 * rate; break;
-      case 'turret': if (f.y < p.y - 30) this.aim(f.x, f.y, 78 * u); f.fire = 2.3 * rate; break;
-      case 'crawler': if (f.y < p.y - 30) this.aim(f.x, f.y, 82 * u); f.fire = 1.8 * rate; break;
+      case 'goblin': this.aim(f.x, f.y + 3, 88 * u); f.fire = 99; break;
+      case 'squid': this.ring(f.x, f.y, L >= 3 ? 8 : 6, 62 * u, f.t); f.fire = 2.6 * rate; break;
+      case 'orc': this.es(f.x - 6, f.y + 7, 0, 120 * u); this.es(f.x + 6, f.y + 7, 0, 120 * u); f.fire = (f.mode === 'strafe' ? 0.55 : 1.25) * rate; break;
+      case 'ogre': this.fan(f.x, f.y + 8, L >= 3 ? 5 : 3, L >= 3 ? 1.0 : 0.64, 100 * u, false); f.fire = 1.5 * rate; break;
+      case 'sentry': if (f.y < p.y - 30) this.aim(f.x, f.y, 78 * u); f.fire = 2.3 * rate; break;
+      case 'scorpion': if (f.y < p.y - 30) this.aim(f.x, f.y, 82 * u); f.fire = 1.8 * rate; break;
       default: f.fire = 99;
     }
   }
@@ -119,10 +122,10 @@ class Mission {
   kill(f) {
     const D = FOE[f.type]; f.gone = true; this.stats.kills++; this.down(f.type);
     this.booms.push({ x: f.x, y: f.y, t: 0, k: D.boom, wy: f.ground ? f.y - this.sI : null });
-    if (f.type === 'heavy') for (let i = 0; i < 4; i++) this.booms.push({ x: f.x + (this.rng() - 0.5) * 26, y: f.y + (this.rng() - 0.5) * 16, t: -0.08 * (i + 1), k: 'm' });
+    if (f.type === 'ogre') for (let i = 0; i < 4; i++) this.booms.push({ x: f.x + (this.rng() - 0.5) * 26, y: f.y + (this.rng() - 0.5) * 16, t: -0.08 * (i + 1), k: 'm' });
     this.spark(f.x, f.y, D.boom === 's' ? 5 : 10);
     this.credit(D.cr, f.x, f.y); this.fx('boom', D.boom === 'l');
-    if (f.type === 'orb' && this.lv >= 2) this.ring(f.x, f.y, 6, 58 * this.bsp, f.t);
+    if (f.type === 'squid' && this.lv >= 2) this.ring(f.x, f.y, 6, 58 * this.bsp, f.t);
     if (D.coin) for (let i = 0; i < (D.coins || 1); i++) if (this.rng() < D.coin) this.drop('coin', f.x, f.y);
     if (D.cell && this.rng() < D.cell) this.drop('cell', f.x, f.y);
   }
@@ -135,7 +138,7 @@ class Mission {
   /* ---------- boss ---------- */
   spawnBoss() {
     const D = BOSSES[this.def.boss];
-    this.boss = { def: D, x: VW / 2, y: -D.hh - 12, hp: D.hp, max: D.hp, t: 0, t0: 0, flash: 0, phase: 0, pi: 0, pt: 1, stream: null, dying: 0, bt: 0, in: true };
+    this.boss = { def: D, spr: this.def.boss, x: VW / 2, y: -D.hh - 12, hp: D.hp, max: D.hp, t: 0, t0: 0, flash: 0, phase: 0, pi: 0, pt: 1, stream: null, dying: 0, bt: 0, in: true };
     this.stats.total++;
   }
   bossOver(x, y, pad) { const b = this.boss; return b && b.dying <= 0 && Math.abs(x - b.x) < b.def.hw + pad && Math.abs(y - b.y) < b.def.hh + pad; }
@@ -143,7 +146,7 @@ class Mission {
     const b = this.boss; if (!b || b.dying > 0 || b.y < -b.def.hh) return;
     b.hp -= d; if (!quiet || ((this.time * 16) | 0) & 1) b.flash = 0.05;
     if (b.hp <= 0) {
-      b.hp = 0; b.dying = 2.4; b.bt = 0; b.stream = null; this.eshots.length = 0; this.stats.kills++; this.down(this.def.boss);
+      b.hp = 0; b.dying = 2.4; b.bt = 0; b.stream = null; this.endBeam(); this.eshots.length = 0; this.stats.kills++; this.down(this.def.boss);
       this.credit(b.def.cr, b.x, b.y); this.say('', b.def.name + ' DOWN', 2.4);
     } else if (!quiet) { this.spark(x, y, 2); this.fx('hit'); }
   }
@@ -156,10 +159,20 @@ class Mission {
       case 'twin': for (const g of D.guns) this.es(b.x + g[0], b.y + g[1], 0, (a || 120) * u); break;
       case 'stream': b.stream = { t: a, rate: c || 0.12, acc: 0, fn: () => this.aim(b.x, my, (d || 130) * u) }; b.pt = a; return;
       case 'spiral': { let ang = b.t * 2; b.stream = { t: a, rate: c || 0.07, acc: 0, fn: () => { ang += 0.42; this.esA(b.x, b.y, ang, 85 * u); this.esA(b.x, b.y, ang + Math.PI, 85 * u); } }; b.pt = a; return; }
-      case 'drones': this.wave('snake', b.x < VW / 2 ? 1 : -1, a); break;
-      case 'darts': this.wave('darts', a); break;
+      case 'goblins': this.wave('snake', b.x < VW / 2 ? 1 : -1, a); break;
+      case 'dartwings': this.wave('dartwings', a); break;
+      case 'beam': b.beam = { warm: BEAM.warm, t: BEAM.fire, w: 0 }; b.pt = BEAM.warm + BEAM.fire; this.fx('charge'); return;
     }
     b.pt = 0.25;
+  }
+  endBeam() { const b = this.boss; if (b && b.beam) { b.beam = null; this.fx('beamOff'); } }
+  /* the beam opens and closes over a few frames, and only what is drawn can hurt */
+  updateBeam(b, dt) {
+    const m = b.beam, p = this.p, e = b.def.eye || [0, 0];
+    if (m.warm > 0) { m.warm -= dt; if (m.warm <= 0) { this.fx('beam'); this.shake = Math.max(this.shake, 0.2); } return; }
+    m.t -= dt; if (m.t <= 0) { b.beam = null; return; }
+    m.w = BEAM.w * clamp(Math.min((BEAM.fire - m.t) / 0.07, m.t / 0.16), 0.2, 1);
+    if (p.dead <= 0 && p.inv <= 0 && p.y > b.y + e[1] && Math.abs(p.x - b.x - e[0]) < m.w + 3) { this.hurt(BEAM.dmg); p.inv = 0.6; }
   }
   updateBoss(dt) {
     const b = this.boss, D = b.def, p = this.p;
@@ -179,12 +192,13 @@ class Mission {
     if (b.in) { b.y = Math.min(hy, b.y + 42 * dt); if (b.y >= hy) { b.in = false; b.t0 = b.t; } }
     else {
       const ph = Math.min(D.phases.length - 1, Math.floor((1 - b.hp / b.max) * D.phases.length));
-      if (ph !== b.phase) { b.phase = ph; b.pi = 0; b.pt = 0.9; b.stream = null; this.shake = 0.25; this.spark(b.x, b.y, 14); this.booms.push({ x: b.x, y: b.y, t: 0, k: 'l' }); this.fx('boom', true); }
+      if (ph !== b.phase) { b.phase = ph; b.pi = 0; b.pt = 0.9; b.stream = null; this.endBeam(); this.shake = 0.25; this.spark(b.x, b.y, 14); this.booms.push({ x: b.x, y: b.y, t: 0, k: 'l' }); this.fx('boom', true); }
       const tt = b.t - b.t0;
       b.x = VW / 2 + Math.sin(tt * (0.55 + 0.2 * ph)) * VW * D.sway; b.y = hy + Math.sin(tt * 0.9) * 6;
       if (b.stream) { const s = b.stream; s.t -= dt; s.acc += dt; while (s.acc >= s.rate) { s.acc -= s.rate; s.fn(); } if (s.t <= 0) b.stream = null; }
+      if (b.beam) this.updateBeam(b, dt);
       b.pt -= dt;
-      if (b.pt <= 0 && !b.stream && p.dead <= 0) { const seq = D.phases[ph]; this.bossStep(b, seq[b.pi % seq.length]); b.pi++; }
+      if (b.pt <= 0 && !b.stream && !b.beam && p.dead <= 0) { const seq = D.phases[ph]; this.bossStep(b, seq[b.pi % seq.length]); b.pi++; }
     }
     if (p.dead <= 0 && p.inv <= 0 && Math.abs(p.x - b.x) < D.hw + 4 && Math.abs(p.y - b.y) < D.hh + 5) { this.hurt(30); p.inv = 0.8; p.y += 14; }
   }
@@ -203,23 +217,22 @@ class Mission {
   nova() {
     const p = this.p, lo = this.lo; if (lo.nova <= 0 || this.novaT > 0 || p.dead > 0) return;
     lo.nova--; this.novaT = 0.6; this.nx = p.x; this.ny = p.y; this.shake = 0.4; this.fx('nova');
-    for (const f of this.foes) if (!f.gone && f.delay <= 0 && f.y > -10) this.damage(f, 40, f.x, f.y, true);
-    this.hitBoss(40, p.x, p.y, true);
-    this.eshots.length = 0;
+    for (const f of this.foes) if (!f.gone && f.delay <= 0 && f.y > -10) this.damage(f, GEAR.nova.d, f.x, f.y, true);
+    this.hitBoss(GEAR.nova.d, p.x, p.y, true);
+    this.eshots.length = 0; this.endBeam();
   }
+  /* weapon numbers come from GEAR in data.js. A reload timer keeps its leftover, so a weapon fires at exactly its listed rate at any frame rate. */
   fireCannon() {
-    const p = this.p, L = this.lo.cannon, S = this.pshots;
+    const p = this.p, g = GEAR.cannon, v = g.lv[clamp(this.lo.cannon, 1, g.lv.length) - 1];
     /* every bolt flies straight up; upgrades add bolts inside the ship's own width instead of fanning out */
-    const add = (dx, d) => S.push({ x: p.x + dx, y: p.y - 7, vx: 0, vy: -330, d, k: 0 });
-    if (L <= 1) { add(-3, 1); add(3, 1); }
-    else if (L === 2) { add(-4, 1); add(0, 1); add(4, 1); }
-    else { const d = L >= 4 ? 1.5 : 1; add(-6, d); add(-2, d); add(2, d); add(6, d); }
-    p.cool = L >= 4 ? 0.1 : 0.125; this.fx('shot');
+    for (const dx of v.x) this.pshots.push({ x: p.x + dx, y: p.y - 7, vx: 0, vy: -g.speed, d: v.d, k: 0 });
+    p.cool += v.cool; this.fx('shot');
   }
   fireSecondary(dt) {
     const p = this.p, lo = this.lo, a = lo.active, L = a ? lo.sec[a] : 0; if (!L) return;
+    const g = GEAR[a], v = g.lv[L - 1];
     if (a === 'lance') {
-      const w = 1 + L, dps = [14, 22, 34][L - 1]; this.beam = { x: p.x, y: p.y - 9, w };
+      const w = v.w, dps = v.dps; this.beam = { x: p.x, y: p.y - 9, w };
       for (const f of this.foes) {
         if (f.delay > 0 || f.gone || f.y > p.y || f.y < -4 || Math.abs(f.x - p.x) >= f.hw + w) continue;
         this.damage(f, dps * dt, f.x, f.y, true); if (this.rng() < 0.25) this.spark(f.x + (this.rng() - 0.5) * f.hw, f.y + f.hh, 1);
@@ -231,12 +244,12 @@ class Mission {
     p.scool -= dt; if (p.scool > 0) return;
     if (a === 'seek') {
       if (!this.boss && !this.foes.some(f => f.delay <= 0 && !f.gone && f.y > 0 && f.y < p.y)) { p.scool = 0.15; return; }
-      const n = L === 3 ? 2 : 1, d = L === 1 ? 4 : 5; p.scool = [1.1, 0.75, 0.8][L - 1];
-      for (let i = 0; i < n; i++) { const o = 7 + i * 5, v = 18 + i * 34; this.msl.push({ x: p.x - o, y: p.y, vx: -v, vy: -40, sm: 0, d }, { x: p.x + o, y: p.y, vx: v, vy: -40, sm: 0, d }); }
+      p.scool += v.cool;
+      for (let i = 0; i < v.pairs; i++) { const o = 7 + i * 5, vx = 18 + i * 34; this.msl.push({ x: p.x - o, y: p.y, vx: -vx, vy: -40, sm: 0, d: v.d }, { x: p.x + o, y: p.y, vx, vy: -40, sm: 0, d: v.d }); }
       this.fx('missile');
     } else if (a === 'scat') {
-      const n = [3, 5, 7][L - 1], spread = [0.44, 0.72, 1.0][L - 1], d = L === 3 ? 1.5 : 1; p.scool = [0.3, 0.28, 0.26][L - 1];
-      for (let i = 0; i < n; i++) { const ang = -Math.PI / 2 + (i - (n - 1) / 2) * spread / (n - 1); this.pshots.push({ x: p.x, y: p.y - 6, vx: Math.cos(ang) * 260, vy: Math.sin(ang) * 260, d, k: 1 }); }
+      p.scool += v.cool;
+      for (let i = 0; i < v.n; i++) { const ang = -Math.PI / 2 + (i - (v.n - 1) / 2) * v.spread / (v.n - 1); this.pshots.push({ x: p.x, y: p.y - 6, vx: Math.cos(ang) * g.speed, vy: Math.sin(ang) * g.speed, d: v.d, k: 1 }); }
     }
   }
   updatePlayer(dt) {
@@ -264,7 +277,7 @@ class Mission {
     p.x = clamp(p.x, 9, VW - 9); p.y = clamp(p.y, 22, VH - 12);
     if (this.attract || I.fire) { p.cool -= dt; if (p.cool <= 0) this.fireCannon(); this.fireSecondary(dt); }
     else p.cool = Math.max(0, p.cool - dt);
-    if (lo.regen) p.sh = Math.min(this.maxSh, p.sh + [0, 1.5, 3][lo.regen] * dt);
+    if (lo.regen) p.sh = Math.min(this.maxSh, p.sh + GEAR.regen[lo.regen] * dt);
     if (I.nova) { I.nova = false; this.nova(); }
   }
 
@@ -306,7 +319,7 @@ class Mission {
       if (hit) s.dead = 1;
     }
     for (const m of this.msl) {
-      m.vy = Math.max(-290, m.vy - 460 * dt);
+      m.vy = Math.max(-GEAR.seek.speed, m.vy - 460 * dt);
       let tx = null, bd = 1e9;
       for (const f of this.foes) { if (f.delay > 0 || f.gone || f.y > m.y || f.y < 0) continue; const d = Math.abs(f.x - m.x) + (m.y - f.y) * 0.5; if (d < bd) { bd = d; tx = f.x; } }
       const b = this.boss; if (b && b.dying <= 0 && b.y < m.y) { const d = Math.abs(b.x - m.x) + (m.y - b.y) * 0.5; if (d < bd) { bd = d; tx = b.x; } }
@@ -329,12 +342,12 @@ class Mission {
         case 'fall': f.y = -12 + 70 * f.t; break;
         case 'swoop': { const a = f.t * 1.1; f.x = VW / 2 - f.dir * VW * 0.56 * Math.cos(a); f.y = -20 + VH * 0.62 * Math.sin(a); if (a > Math.PI) f.gone = true; break; }
         case 'dive': if (!f.lock) { f.y += 60 * dt; f.x += clamp(p.x - f.x, -50 * dt, 50 * dt); if (f.y > 34) f.lock = 1; } else { f.vy = Math.min(280, f.vy + 420 * dt); f.y += f.vy * dt; } break;
-        case 'orb': f.y = -12 + 34 * f.t; f.x = f.x0 + Math.sin(f.t * 1.4 + f.ph) * 18; break;
+        case 'squid': f.y = -12 + 34 * f.t; f.x = f.x0 + Math.sin(f.t * 1.4 + f.ph) * 18; break;
         case 'pair': if (f.t < f.hold) { f.y = Math.min(VH * 0.24, -16 + 60 * f.t); f.x = f.bx + Math.sin(f.t * 1.3 + f.ph) * VW * 0.07; } else f.y += 70 * dt; break;
         case 'strafe': f.x += f.dir * 62 * dt; if ((f.dir > 0 && f.x > VW + 20) || (f.dir < 0 && f.x < -20)) f.gone = true; break;
-        case 'heavy': if (f.t < f.hold) { f.y = Math.min(VH * 0.26, -20 + 34 * f.t); f.x = f.cx + Math.sin(f.t * 0.7) * VW * 0.12; } else f.y += 46 * dt; break;
+        case 'ogre': if (f.t < f.hold) { f.y = Math.min(VH * 0.26, -20 + 34 * f.t); f.x = f.cx + Math.sin(f.t * 0.7) * VW * 0.12; } else f.y += 46 * dt; break;
         case 'ground': f.y = f.wy + this.sI; break;
-        case 'hover': f.x += f.dir * 38 * dt; f.y += 12 * dt; if ((f.dir > 0 && f.x > VW + 24) || (f.dir < 0 && f.x < -24)) f.gone = true; break;
+        case 'crawl': f.x += f.dir * 38 * dt; f.y += 12 * dt; if ((f.dir > 0 && f.x > VW + 24) || (f.dir < 0 && f.x < -24)) f.gone = true; break;
       }
       if (f.gone) continue;
       f.fire -= dt;
@@ -380,6 +393,22 @@ class Mission {
     c.fillStyle = pick(mat[0]); for (let i = 3; i <= 8; i++) c.fillRect(Math.round(x + ca * i) - 1, Math.round(y + sa * i) - 1, 3, 3);
     c.fillStyle = pick(mat[4]); for (let i = 3; i <= 8; i++) c.fillRect(Math.round(x + ca * i), Math.round(y + sa * i), 1, 1);
   }
+  /* a boss's eye beam: a dashed guide line that blinks faster as the eye swells, then the column itself, hot core inside a dark edge */
+  drawBeam(c, b) {
+    const m = b.beam, e = b.def.eye || [0, 0], x = Math.floor(b.x + e[0]), y = Math.floor(b.y + e[1]), B = this.T.beam, t = this.time, h = VH - y;
+    const blob = (r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) { const k = r - Math.abs(j); c.fillRect(x - k, y + j, k * 2 + 1, 1); } };
+    if (m.warm > 0) {
+      const q = 1 - m.warm / BEAM.warm;
+      if (((t * (8 + 22 * q)) | 0) & 1) { c.fillStyle = B[1]; for (let yy = y + 6 + ((t * 90) | 0) % 8; yy < VH; yy += 8) c.fillRect(x, yy, 1, 4); }
+      blob(1 + Math.round(q * 4), B[1]); blob(Math.round(q * 2), B[0]);
+      return;
+    }
+    const w = Math.max(1, Math.round(m.w)) + (((t * 30) | 0) & 1), core = w > 3 ? 1 : 0;
+    c.fillStyle = B[2]; c.fillRect(x - w - 1, y, w * 2 + 3, h);
+    c.fillStyle = B[1]; c.fillRect(x - w, y, w * 2 + 1, h);
+    c.fillStyle = B[0]; c.fillRect(x - core, y, core * 2 + 1, h);
+    blob(w + 3, B[1]); blob(w, B[0]);
+  }
   render(c) {
     const T = this.T, A = this.art, p = this.p, si = this.sI, R = this.R, t = this.time;
     c.fillStyle = T.ui.bg; c.fillRect(0, 0, VW, VH);
@@ -392,11 +421,11 @@ class Mission {
     if (run < n) c.drawImage(buf, 0, 0, VW, (n - run) * 8, 0, yOff + run * 8, VW, (n - run) * 8);
 
     // ground targets
-    const TM = T.mats.turret;
+    const TM = T.mats.sentry;
     for (const f of this.foes) {
       if (!f.ground || f.delay > 0) continue;
       const x = Math.floor(f.x), y = Math.floor(f.y);
-      if (f.type === 'turret') {
+      if (f.type === 'sentry') {
         c.fillStyle = T.pad[0]; c.fillRect(x - 10, y - 10, 21, 21);
         c.fillStyle = T.pad[1]; c.fillRect(x - 9, y - 9, 19, 19);
         c.fillStyle = T.pad[0]; c.fillRect(x - 8, y - 8, 2, 2); c.fillRect(x + 7, y - 8, 2, 2); c.fillRect(x - 8, y + 7, 2, 2); c.fillRect(x + 7, y + 7, 2, 2);
@@ -410,7 +439,7 @@ class Mission {
     // drop shadows
     if (T.shadow) {
       for (const f of this.foes) { if (f.ground || f.delay > 0) continue; const im = A.shadow[f.type]; c.drawImage(im, Math.floor(f.x) - (im.width >> 1) + 6, Math.floor(f.y) - (im.height >> 1) + 9); }
-      if (this.boss) { const b = this.boss, im = A.shadow[b.def.spr]; c.drawImage(im, Math.floor(b.x) - (im.width >> 1) + 10, Math.floor(b.y) - (im.height >> 1) + 16); }
+      if (this.boss) { const b = this.boss, im = A.shadow[b.spr]; c.drawImage(im, Math.floor(b.x) - (im.width >> 1) + 10, Math.floor(b.y) - (im.height >> 1) + 16); }
       if (p.dead <= 0) { const im = A.shadow.player; c.drawImage(im, Math.floor(p.x) - (im.width >> 1) + 6, Math.floor(p.y) - (im.height >> 1) + 9); }
     }
 
@@ -429,9 +458,9 @@ class Mission {
     }
     for (const m of this.msl) this.sprite(c, 'missile', m.x, m.y);
 
-    // aircraft
+    // flyers
     for (const f of this.foes) { if (f.ground || f.delay > 0) continue; this.sprite(c, f.type, f.x, f.y, f.flash > 0); }
-    if (this.boss) { const b = this.boss; this.sprite(c, b.def.spr, b.x, b.y, b.flash > 0); }
+    if (this.boss) { const b = this.boss; this.sprite(c, b.spr, b.x, b.y, b.flash > 0); }
     if (p.dead <= 0 && !(p.inv > 0 && ((t * 14) | 0) & 1)) {
       const x = Math.floor(p.x), y = Math.floor(p.y), fl = ((t * 24) | 0) & 1;
       this.sprite(c, 'player', x, y, p.hit > 0);
@@ -439,6 +468,7 @@ class Mission {
     }
 
     // enemy fire
+    if (this.boss && this.boss.beam) this.drawBeam(c, this.boss);
     const bl = ((t * 10) | 0) & 1;
     for (const e of this.eshots) {
       const x = Math.floor(e.x), y = Math.floor(e.y);

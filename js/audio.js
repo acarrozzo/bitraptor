@@ -22,6 +22,8 @@ const SOUNDS = {
   hurt: [{ w: 'sq', seq: [220, 180, 150, 120], step: 0.03, v: 0.3 }, { w: 'n', f: [5000, 1000], d: 0.12, v: 0.22 }],               // PULSE
   coin: [{ w: 'sq', seq: [988, 1319], step: 0.06, d: 0.2, v: 0.2 }],                                                               // PULSE
   cell: [{ w: 'tri', seq: [523, 659, 784, 1047], step: 0.05, d: 0.28, v: 0.35 }],                                                  // PULSE
+  charge: [{ w: 'p25', f: [220, 1760], d: 0.9, v: 0.12, a: 0.5, hold: 0.9 }, { w: 'saw', f: [55, 220], d: 0.9, v: 0.14, a: 0.6, hold: 0.9, dist: 0.6 }], // not in the sound lab yet
+  beam: [{ w: 'saw', f: [104, 92], d: 1.4, v: 0.3, hold: 0.88, dist: 0.9 }, { w: 'wn', bp: [3200, 1400], q: 2.5, d: 1.4, v: 0.3, hold: 0.88 }, { w: 'sq', f: [1760, 196], d: 0.22, v: 0.22 }], // not in the sound lab yet
   warn: [0, 0.5, 1].flatMap(t => [{ w: 'sq', f: 440, t, d: 0.2, v: 0.22 }, { w: 'sq', f: 330, t: t + 0.24, d: 0.2, v: 0.22 }]),    // CURRENT
   clear: [{ w: 'p25', seq: [392, 523, 659, 784, 1047, 1047, 1047], step: 0.11, v: 0.22 }, { w: 'tri', seq: [131, 131, 165, 196, 262, 262, 262], step: 0.11, v: 0.3 }], // PULSE
   lost: [{ w: 'saw', seq: [147, 139, 110, 82, 55], step: 0.2, v: 0.3, dist: 0.9 }, { w: 'wn', lp: [800, 60], t: 0.5, d: 0.8, v: 0.4 }], // CRUNCH
@@ -38,7 +40,7 @@ const SFX_LEVEL = 0.42;
 
 const Sfx = (() => {
   let ac = null, master = null, muted = false;
-  const noise = {}, waves = {}, curves = {}, last = {};
+  const noise = {}, waves = {}, curves = {}, last = {}, live = {};
   const HOLD = 4; // samples per shift-register step, so slow noise stays gritty
   const OSC = { sq: 'square', tri: 'triangle', saw: 'sawtooth', sin: 'sine' };
   function lfsr(short) {
@@ -122,6 +124,7 @@ const Sfx = (() => {
     if (v.dist) { const ws = ac.createWaveShaper(); ws.curve = drive(v.dist); out.connect(ws); out = ws; }
     if (v.bits) { const ws = ac.createWaveShaper(); ws.curve = crush(v.bits); out.connect(ws); out = ws; }
     out.connect(g); g.connect(master); src.start(t); src.stop(end + 0.05);
+    return g;
   }
   /* gap is the least time, in ms, between two plays of the same sound, so rapid fire doesn't pile up */
   function play(id, gap) {
@@ -130,7 +133,13 @@ const Sfx = (() => {
     const tn = SOUND_TUNE[id] || {}, semis = (tn.p || 0) + (tn.r ? (Math.random() * 2 - 1) * tn.r : 0);
     const m = { pitch: Math.pow(2, semis / 12), len: (tn.l || 100) / 100, vol: (tn.v == null ? 100 : tn.v) / 100 };
     const t0 = ac.currentTime + 0.01;
-    try { for (const v of SOUNDS[id]) layer(v, m, t0); } catch (e) { /* a sound that fails to build should never stop the game */ }
+    try { live[id] = SOUNDS[id].map(v => layer(v, m, t0)); } catch (e) { /* a sound that fails to build should never stop the game */ }
+  }
+  /* fade out the latest play of a long sound whose cause has just ended */
+  function cut(id) {
+    const gs = live[id]; live[id] = null; if (!ac || !gs) return;
+    const t = ac.currentTime;
+    try { for (const g of gs) { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.02); } } catch (e) { /* it will end on its own */ }
   }
   return {
     init,
@@ -147,6 +156,9 @@ const Sfx = (() => {
     no() { play('no'); },
     buy() { play('buy'); },
     warn() { play('warn'); },
+    charge() { play('charge'); },
+    beam() { play('beam'); },
+    beamOff() { cut('charge'); cut('beam'); },
     nova() { play('nova'); },
     clear() { play('clear'); },
     lost() { play('lost'); },
