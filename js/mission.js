@@ -31,10 +31,10 @@ class Mission {
   }
   fx(name, arg) { if (!this.attract) Sfx[name](arg); }
   say(top, main, dur) { this.banner = { top, main, t: dur }; }
-  /* swap look in place: same scene, new art */
+  /* swap look in place: same scene, new art. A change of enemy drawing alone also lands here, as new art for the same theme. */
   setTheme(T) {
-    if (T === this.T) return;
-    this.T = T; this.art = getArt(T);
+    const art = getArt(T); if (art === this.art) return;
+    this.T = T; this.art = art;
     if (this.drawnTop !== Infinity) for (let r = this.drawnTop + this.R - 1; r >= this.drawnTop; r--) this.drawRow(r, false);
   }
 

@@ -8,13 +8,14 @@ const root = document.documentElement;
 /* ---------- save: progress and options live in this browser only ---------- */
 const SAVE_KEY = 'bitraptor.save.v1', OPTS_KEY = 'bitraptor.opts.v1';
 const freshSave = () => ({ credits: 0, cannon: 1, seek: 0, scat: 0, lance: 0, plating: 0, regen: 0, nova: 1, active: null, cleared: {}, intel: {} });
-const opts = { autofire: true, mute: false, fx: true, d: null, p: null };
+const opts = { autofire: true, mute: false, fx: true, d: null, p: null, e: null }; // d, p, e: detail, palette and enemy art; null is AUTO
 let save = freshSave(), hasSave = false;
 function readStore() {
   try { const o = JSON.parse(localStorage.getItem(OPTS_KEY)); if (o) Object.assign(opts, o); } catch (e) { /* storage may be unavailable */ }
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.credits === 'number') adopt(s); } catch (e) { /* start fresh */ }
   if (opts.d && !byId(DETAILS, opts.d)) opts.d = null;
   if (opts.p && !byId(PALETTES, opts.p)) opts.p = null;
+  if (opts.e && !byId(ENEMY_ART, opts.e)) opts.e = null;
 }
 /* the enemy ids from before they were renamed: an older save keeps its intel counts under the new ids */
 const OLD_IDS = { drone: 'goblin', dart: 'dartwing', orb: 'squid', gun: 'orc', heavy: 'ogre', turret: 'sentry', crawler: 'scorpion',
@@ -63,8 +64,9 @@ const demoLoadout = () => ({ cannon: 2, sec: { seek: 1, scat: 0, lance: 0 }, act
 const loadout = () => ({ cannon: save.cannon, sec: { seek: save.seek, scat: save.scat, lance: save.lance }, active: save.active, plating: save.plating, regen: save.regen, nova: save.nova });
 const toast = s => { G.toast = { s, t: 1.8 }; };
 
-/* ---------- look: each mission has its own detail + palette; Setup or the hotkeys can override either half ---------- */
-const DET_IDS = [null].concat(DETAILS.map(d => d.id)), PAL_IDS = [null].concat(PALETTES.map(p => p.id));
+/* ---------- look: each mission has its own detail + palette, and special missions draw the enemies as creatures. Setup can override any of the three; the hotkeys, the first two ---------- */
+const DET_IDS = [null].concat(DETAILS.map(d => d.id)), PAL_IDS = [null].concat(PALETTES.map(p => p.id)), ART_IDS = [null].concat(ENEMY_ART.map(a => a.id));
+const artFor = def => opts.e || (def.special ? 'creatures' : 'ships');
 function lookDef() { return inFlight() ? G.cur : G.state === 'hangar' ? MISSIONS[G.sels.hangar0 || 0] : MISSIONS[0]; }
 /* Size the screen. With a mouse it sits centred at a whole-number scale. On a touch device, or in a narrow window, it runs edge to edge;
    a touch device also keeps room for the button deck: under the screen when upright, either side of it when sideways. */
@@ -88,6 +90,7 @@ function toggleFs() {
 }
 function applyLook() {
   const def = lookDef(), T = theme(opts.d || def.look.d, opts.p || def.look.p);
+  setEnemyArt(artFor(def));
   if (T !== G.T) { G.T = T; tube.className = 'tube fx-' + T.fx + (T.bloom ? ' has-bloom' : ''); fit(); }
   if (G.mission) G.mission.setTheme(T);
   if (!inFlight()) {
@@ -101,7 +104,8 @@ function cycleLook(which, dir) {
   opts[which] = list[mod(list.indexOf(opts[which]) + dir, list.length)];
   storeOpts(); applyLook(); lookToast(); Sfx.ui();
 }
-function autoLook() { opts.d = opts.p = null; storeOpts(); applyLook(); lookToast(); Sfx.ui(); }
+function autoLook() { opts.d = opts.p = opts.e = null; storeOpts(); applyLook(); lookToast(); Sfx.ui(); }
+function cycleArt() { opts.e = ART_IDS[mod(ART_IDS.indexOf(opts.e) + 1, ART_IDS.length)]; storeOpts(); applyLook(); Sfx.ui(); }
 function toggleMute() { opts.mute = !opts.mute; Sfx.setMuted(opts.mute); Music.setMuted(opts.mute); storeOpts(); if (!opts.mute) Sfx.ok(); }
 function toggleAuto() { opts.autofire = !opts.autofire; storeOpts(); Sfx.ui(); if (G.state === 'play') toast('AUTOFIRE ' + (opts.autofire ? 'ON' : touchUi ? 'OFF. TOUCH TO FIRE' : 'OFF. HOLD SPACE OR CLICK')); }
 function toggleFx() { opts.fx = !opts.fx; document.body.classList.toggle('nofx', !opts.fx); storeOpts(); Sfx.ui(); }
@@ -332,7 +336,7 @@ function tabArmory(U) {
   else tiny('NOT ENOUGH CREDITS', x, 188, U.warn);
 }
 function tabIntel(U) {
-  const A = getArt(G.T), x = 181; let have = 0;
+  const x = 181; let have = 0;
   FILES.forEach((f, i) => {
     const y = 40 + i * 12 + (f.B ? 3 : 0), n = save.intel[f.id], open = n != null, sel = row(9, y, 160, 12, () => {});
     if (open) have++;
@@ -350,7 +354,7 @@ function tabIntel(U) {
     return;
   }
   tiny(n > 0 ? 'SLAIN ' + fmtCr(n) : 'ON FILE', x, 192, U.dim);
-  const im = A.spr[f.id];
+  const im = getArt(G.T, artFor(m || MISSIONS[0])).spr[f.id]; // drawn the way it looks where it was first met
   if (B) {
     tiny('WARLORD - ' + where, x, 42, U.warn); txt(f.name, x, 50, U.hi);
     fill(x, 61, 128, 52, U.bg); box(x, 61, 128, 52, U.line);
@@ -377,6 +381,7 @@ function tabSetup(U) {
   const rows = [
     ['DETAIL', opts.d ? byId(DETAILS, opts.d).name : 'AUTO', () => cycleLook('d', 1)],
     ['PALETTE', opts.p ? byId(PALETTES, opts.p).name : 'AUTO', () => cycleLook('p', 1)],
+    ['ENEMY ART', opts.e ? byId(ENEMY_ART, opts.e).name : 'AUTO', cycleArt],
     ['SCREEN FILTER', opts.fx ? 'ON' : 'OFF', toggleFx],
     ['AUTOFIRE', opts.autofire ? 'ON' : 'OFF', toggleAuto],
     ['SOUND', opts.mute ? 'OFF' : 'ON', toggleMute],
@@ -388,6 +393,26 @@ function tabSetup(U) {
     txt(r[0], 13, y + 4, sel ? U.selfg : U.fg); txtR(r[1], 165, y + 4, sel ? U.selfg : U.hi);
   });
   const x = 181; let y = 42;
+  if (rows[Math.min(getSel(), rows.length - 1)][2] === cycleArt) {
+    /* the enemy art row shows what it picks, in the current look: both sets on AUTO, else the chosen one with the first warlord */
+    const lineup = (A, cy) => {
+      const ims = ['goblin', 'dartwing', 'squid', 'orc', 'ogre', 'scorpion'].map(k => A.spr[k]);
+      let px = x + 64 - ((ims.reduce((w, im) => w + im.width, 0) + (ims.length - 1) * 5) >> 1);
+      for (const im of ims) { ctx.drawImage(im, px, cy - (im.height >> 1)); px += im.width + 5; }
+    };
+    txt('ENEMY ART', x, y, U.hi); y += 12;
+    y = para(opts.e ? 'THIS CHOICE APPLIES TO EVERY MISSION. ONLY THE DRAWING CHANGES.' : 'AUTO DRAWS CREATURES IN SPECIAL OPS AND SHIPS IN ALL OTHER MISSIONS.', x, y, 21, U.fg) + 4;
+    fill(x, y, 128, 66, U.bg); box(x, y, 128, 66, U.line);
+    if (opts.e) {
+      const A = getArt(G.T, opts.e), boss = A.spr.goblinChief;
+      lineup(A, y + 14); ctx.drawImage(boss, x + 64 - (boss.width >> 1), y + 44 - (boss.height >> 1));
+    } else {
+      tinyC('MISSIONS', x + 64, y + 4, U.dim); lineup(getArt(G.T, 'ships'), y + 20);
+      tinyC('SPECIAL OPS', x + 64, y + 34, U.dim); lineup(getArt(G.T, 'creatures'), y + 51);
+    }
+    tiny('THE SENTRY IS THE SAME IN BOTH', x, y + 71, U.dim);
+    return;
+  }
   txt('LOOK', x, y, U.hi); y += 12;
   y = para('AUTO GIVES EACH MISSION ITS OWN LOOK. ANY OTHER CHOICE APPLIES TO ALL OF THEM.', x, y, 21, U.fg) + 5;
   tiny('NOW: ' + G.T.dname + ' + ' + G.T.pname, x, y, U.hi); y += 9;

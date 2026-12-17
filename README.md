@@ -7,7 +7,7 @@ An original retro vertical scrolling shooter that runs in the browser. Plain HTM
 | Path | What it is |
 |---|---|
 | `index.html`, `js/` | The game. Chapter One has six missions, six bosses, a hangar shop, enemy intel files and a look switcher. |
-| `sound-lab/` | A page for auditioning every sound effect in several synth voices (sixteen each for the cannon and the explosions) and tuning pitch, length, volume and shot-to-shot variation. |
+| `sound-lab/` | A page for auditioning every sound effect over your own music, in a produced metal set and several older synth voices, and tuning pitch, length, volume and shot-to-shot variation. |
 | `style-options/` | The visual style mixer: five detail styles crossed with six palettes, on a live scene. |
 
 The game sits at the top of the repo so that a static host serves it at the site's home address, with the two tools at `/sound-lab/` and `/style-options/`.
@@ -57,6 +57,14 @@ A file shows the enemy's name, armor, bounty, drop chances, weapon and behavior,
 
 The numbers are read from the game data, so they follow any retuning. The names, weapon lines and behavior notes are written in the `INTEL` list in `js/data.js`. To open every file while testing, run `BR.intel()` in the browser console.
 
+## Enemy art
+
+Every enemy except the Sentry has two drawings: a ship and a creature. By default the special missions (S1 and S2) use the creatures and the numbered missions use the ships. Setup's ENEMY ART row can fix one set for every mission instead: AUTO is the default, then SHIPS or CREATURES. The choice is saved with the other options, and the 0 key puts it back to AUTO along with the palette and detail style.
+
+On AUTO, an intel file shows the enemy as it looks in the mission where it first appears, so the Cyclops and the Fallen Angel are creatures there and the rest are ships.
+
+Only the drawing changes. Armor, attacks, hit areas and scoring are the same either way, and both sets use the same palette colours, so every look works with both. The creature sprites are `CREATURES` in `js/looks.js`; a drawing left out of it falls back to the ship.
+
 ## Armory
 
 The hangar's ARMORY tab groups gear by how it is used: the main gun, which always fires; the secondary weapons, of which one fires at a time; ship systems, which are always on; and supplies, which are used up in flight.
@@ -74,7 +82,7 @@ All of it lives in `js/`.
 | File | Holds |
 |---|---|
 | `data.js` | Missions and their wave timings, enemy stats, boss attack patterns, intel names and notes, weapon numbers, shop prices. |
-| `looks.js` | Palettes, detail styles and every sprite. Sprites are drawn in code, so there are no image files. |
+| `looks.js` | Palettes, detail styles and every sprite, including the creature versions of the enemies. Sprites are drawn in code, so there are no image files. |
 | `audio.js` | The sound effects and the music slots. |
 | `mission.js` | The flight sim: terrain, weapons, enemies, bosses, pickups, HUD. |
 | `main.js` | Menus, save data, input and the frame loop. |
@@ -86,4 +94,8 @@ The game has slots for title, hangar, mission, special and boss tracks, and they
 
 ## Sound effects
 
-Effects are synthesized at run time by a small layered synth, the same one the sound lab uses. To change one, pick and tune it in `sound-lab/`, then copy its layers into `SOUNDS` in `js/audio.js`, and any slider settings into `SOUND_TUNE` below it.
+Effects are synthesized at run time by a small layered synth, the same one the sound lab uses. To change one to a house voice or an extra take, pick and tune it in `sound-lab/`, then copy its layers into `SOUNDS` in `js/audio.js`, and any slider settings into `SOUND_TUNE` below it.
+
+The lab also has a METAL set, made to sit with heavy, modern-sounding music. **The game can't play it yet:** it needs the lab's newer synth and mix (`part`, `dip` and the `new` chain in the lab's `Engine`), which `js/audio.js` doesn't have. Until it does, the GAME NOW button in the lab plays the sounds and mix exactly as the game does, for comparison.
+
+Loading a track in the lab measures its tempo, beat, key and loudness. The METAL sounds retune to the key, scenes lock to the beat, and the effects level follows the track. The dials correct anything it gets wrong. Any sound can also take a sample of your own. Tracks and samples stay in the browser.

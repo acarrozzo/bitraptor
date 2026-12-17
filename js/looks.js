@@ -62,6 +62,7 @@ const SPR = {
   cell: mirror(['.000', '0222', '0235', '0255', '0235', '0222', '.000']),
   novap: mirror(['...3', '.0.3', '..34', '3345', '..34', '.0.3', '...3']),
 };
+/* the enemies above and the bosses below are the ship drawings; CREATURES further down redraws them as monsters */
 /* bosses face down: engines glow along the top edge, guns along the bottom */
 SPR.goblinChief = forge(57, 31, [
   { p: [[1, 9], [20, 3], [28.5, 3], [28.5, 22], [12, 24], [1, 17]], t: 2 },
@@ -119,6 +120,99 @@ SPR.cyclops = forge(63, 35, [
   { e: [31.5, 17, 3, 3], t: 6, bev: false },
   { r: [3, 16, 4, 2], t: 5, bev: false },
 ]);
+/* The same enemies drawn as creatures. Special missions use these and the rest use the ships, unless Setup's ENEMY ART row fixes one set for all;
+   nothing else about an enemy changes.
+   Each one is about the size of its ship and painted with the same palette material, and its attacks still leave from the same places:
+   the Cyclops's eye is dead centre, where the beam fires. The Sentry, a gun emplacement, has only the one drawing. */
+const CREATURES = {
+  goblin: mirror(['....000', '0..0233', '0002333', '0322663', '.032603', '..02233', '...0211', '...0241', '....022', '.....00']),
+  dartwing: mirror(['0.....', '00....', '030...', '0230.0', '.02302', '..0232', '...023', '...063', '...023', '....04', '....04', '.....0']),
+  squid: mirror(['...000', '..0233', '.02433', '022333', '025533', '025033', '012222', '.2.2.2', '.2.2.2', '2..1.2', '.....1']),
+  orc: mirror([
+    '.....0000', '....02333', '....02333', '....01113', '.00.02553', '023002333',
+    '022304333', '022204111', '.02200222', '.0660.000', '..00.....']),
+  ogre: forge(25, 17, [
+    { e: [5, 8, 5, 5], t: 3 }, { e: [3.5, 12.5, 3.3, 3.8], t: 2 },
+    { e: [12.5, 10.5, 8, 6.5], t: 2 }, { e: [12.5, 12, 4.5, 4], t: 3 },
+    { e: [12.5, 5, 4, 4.5], t: 3 },
+    { p: [[8.5, 3.5], [9.5, 0], [11, 3]], t: 4 },
+    { r: [10, 4, 2, 1], t: 6, bev: false }, { r: [11, 7, 3, 1], t: 1, bev: false }, { r: [10, 6, 1, 2], t: 4, bev: false },
+    { e: [12.5, 13, 1.6, 1.6], t: 6, bev: false },
+  ]),
+  scorpion: mirror([
+    '......00', '......05', '......02', '..0.0233', '...00123', '.0..0234', '..000123',
+    '.0..0233', '..000123', '.00.0233', '0230.062', '03.30.00', '0..0....']),
+  /* big ears, a crown, and a fist either side of the jaw */
+  goblinChief: forge(57, 31, [
+    { p: [[19, 12], [1, 3], [7, 17], [18, 19]], t: 2 }, { p: [[17, 13], [6, 7], [9, 15]], t: 1, bev: false },
+    { e: [28.5, 25, 20, 6], t: 1 }, { e: [8.5, 25, 4.5, 5], t: 2 }, { e: [18.5, 27.5, 3.5, 3.5], t: 3 },
+    { e: [28.5, 13, 11.5, 12], t: 3 },
+    { p: [[21, 4], [21, 0], [24, 2], [26.5, 0], [29.5, 2], [29.5, 5]], t: 6, bev: false },
+    { r: [20, 8, 7, 1], t: 1, bev: false }, { r: [21, 9, 5, 3], t: 6, bev: false }, { r: [24, 10, 2, 2], t: 1, bev: false },
+    { e: [28.5, 15, 2, 3], t: 4 },
+    { r: [22, 19, 13, 3], t: 1, bev: false }, { r: [24, 20, 1, 2], t: 4, bev: false }, { r: [27, 19, 1, 2], t: 4, bev: false },
+  ]),
+  /* the Ogre grown huge: horned head, belly, and a club-fist on each side */
+  hillOgre: forge(61, 39, [
+    { e: [12, 17, 11, 12], t: 2 }, { p: [[4, 12], [2, 5], [9, 8]], t: 4 },
+    { e: [13.5, 31, 7, 7], t: 3 }, { r: [9, 34, 9, 1], t: 1, bev: false },
+    { e: [30.5, 22, 17, 15], t: 2 }, { e: [30.5, 25, 11, 10], t: 3 },
+    { r: [20, 33, 21, 3], t: 1 }, { e: [30.5, 34.5, 2.5, 2.5], t: 6, bev: false },
+    { e: [30.5, 10, 8, 8.5], t: 3 }, { p: [[24, 6], [21, 0], [27, 4]], t: 4 },
+    { r: [25, 8, 5, 1], t: 1, bev: false }, { r: [26, 9, 3, 2], t: 6, bev: false },
+    { r: [26, 14, 9, 2], t: 1, bev: false }, { r: [26, 12, 1, 3], t: 4, bev: false },
+  ]),
+  /* one eye, in the middle of the sprite */
+  cyclops: forge(63, 35, [
+    { r: [8, 14, 16, 8], t: 1 }, { e: [7, 22, 6.5, 8], t: 2 }, { e: [19.5, 31.5, 4, 3], t: 1 },
+    { e: [31.5, 17, 19, 16], t: 2 }, { e: [31.5, 18, 14, 12], t: 3 },
+    { p: [[27, 4], [32.5, 0], [32.5, 5]], t: 4 },
+    { e: [31.5, 17, 9, 6.5], t: 4 }, { e: [31.5, 17, 5, 5], t: 6, bev: false }, { e: [31.5, 17, 2.5, 2.5], t: 1, bev: false },
+    { p: [[20, 8], [32.5, 11], [32.5, 9], [21, 6]], t: 1, bev: false },
+    { r: [24, 27, 15, 3], t: 1, bev: false }, { r: [25, 27, 2, 2], t: 4, bev: false }, { r: [29, 27, 2, 2], t: 4, bev: false },
+  ]),
+  /* frill, crown, snout pointing down, a claw each side */
+  lizardKing: forge(65, 37, [
+    { p: [[10, 14], [2, 1], [14, 7], [19, 0], [25, 6], [33.5, 1], [33.5, 14]], t: 1 },
+    { p: [[13, 12], [7, 5], [15, 9]], t: 5, bev: false }, { p: [[21, 10], [20, 3], [25, 8]], t: 5, bev: false },
+    { p: [[15, 14], [3, 19], [1, 30], [7, 31], [9, 23], [18, 21]], t: 2 }, { p: [[0, 30], [3.5, 37], [7, 30]], t: 4 },
+    { p: [[13, 11], [33.5, 9], [33.5, 37], [28, 37], [25, 31], [23, 24], [15, 19]], t: 2 },
+    { p: [[20, 12], [33.5, 11], [33.5, 35], [30, 35], [27, 27], [24, 20]], t: 3 },
+    { p: [[17, 24], [18.5, 37], [22, 28]], t: 4 },
+    { p: [[25, 11], [25, 4], [28, 8], [30.5, 3], [33.5, 8], [33.5, 12]], t: 6, bev: false },
+    { p: [[16, 14], [22, 15], [22, 18], [17, 17]], t: 6, bev: false }, { r: [19, 15, 1, 3], t: 1, bev: false },
+    { r: [30, 33, 1, 2], t: 6, bev: false },
+    { r: [32, 16, 1, 1], t: 1, bev: false }, { r: [32, 20, 1, 1], t: 1, bev: false }, { r: [32, 24, 1, 1], t: 1, bev: false },
+  ]),
+  /* layered wings, a halo, a hooded figure holding a sword point down */
+  fallenAngel: forge(49, 41, [
+    { p: [[22, 14], [12, 2], [3, 6], [0, 18], [2, 26], [8, 22], [10, 30], [15, 26], [17, 33], [22, 24]], t: 2 },
+    { p: [[21, 14], [12, 5], [5, 8], [3, 17], [12, 16], [20, 20]], t: 3 },
+    { p: [[20, 14], [13, 7], [8, 9], [14, 13]], t: 4 },
+    { r: [1, 21, 2, 2], t: 5, bev: false },
+    { e: [24.5, 3.5, 7, 3], t: 6, bev: false },
+    { p: [[20, 12], [25.5, 10], [25.5, 41], [18, 38], [19, 24]], t: 1 },
+    { e: [24.5, 11, 4.5, 5], t: 2 }, { e: [24.5, 12, 2.5, 3], t: 1, bev: false }, { r: [23, 12, 1, 1], t: 6, bev: false },
+    { r: [24, 20, 1, 18], t: 4, bev: false }, { r: [22, 19, 5, 1], t: 6, bev: false }, { r: [24, 16, 1, 3], t: 5, bev: false },
+  ]),
+  /* bat wings, horns and a crown */
+  darkPrince: forge(69, 46, [
+    { p: [[30, 10], [14, 2], [2, 8], [0, 26], [6, 22], [8.5, 40], [14, 30], [18, 38], [22.5, 44], [28, 30]], t: 1 },
+    { p: [[28, 12], [14, 5], [5, 10], [3, 20], [10, 20], [14, 27], [20, 26], [26, 24]], t: 2 },
+    { p: [[24, 16], [35.5, 14], [35.5, 46], [28, 42], [25, 30]], t: 2 },
+    { p: [[27, 18], [35.5, 17], [35.5, 34], [30, 32]], t: 3 },
+    { e: [34.5, 26, 3, 3], t: 5, bev: false },
+    { e: [24, 17, 5, 4], t: 3 },
+    { p: [[29, 9], [22, 0], [26, 1], [32, 7]], t: 4 },
+    { e: [34.5, 12, 6, 7], t: 3 },
+    { p: [[30, 6], [30, 2], [32, 5], [35.5, 1], [35.5, 7]], t: 6, bev: false },
+    { r: [31, 11, 2, 1], t: 6, bev: false }, { r: [32, 15, 5, 1], t: 1, bev: false },
+  ]),
+};
+/* the enemy drawings Setup offers. A set lists only what it redraws; everything else falls back to SPR. */
+const ENEMY_ART = [{ id: 'ships', name: 'SHIPS', spr: {} }, { id: 'creatures', name: 'CREATURES', spr: CREATURES }];
+let enemyArt = 'ships'; // the set on screen now; main.js sets it along with the rest of the look
+function setEnemyArt(id) { enemyArt = id; }
 /* which palette material each sprite is painted with (defaults to its own name) */
 const SPRMAT = { dartwing: 'goblin', squid: 'ogre', scorpion: 'sentry', missile: 'player', novap: 'nova', goblinChief: 'orc', hillOgre: 'ogre', lizardKing: 'sentry', darkPrince: 'ogre', fallenAngel: 'orc', cyclops: 'orc' };
 
@@ -334,17 +428,19 @@ function bakeCloud(w, h, color, seed) {
   }
   return c;
 }
+/* Art is baked once per look and enemy set, and handed out from the cache after that. It is the set on screen unless the caller names one. */
 const artCache = new Map();
-function getArt(T) {
-  let A = artCache.get(T.id); if (A) return A;
+function getArt(T, set = enemyArt) {
+  const id = T.id + '/' + set, redrawn = byId(ENEMY_ART, set).spr; let A = artCache.get(id); if (A) return A;
   A = { spr: {}, flash: {}, shadow: {}, clouds: [] };
   for (const k in SPR) {
-    A.spr[k] = bakeSprite(SPR[k], T.mats[SPRMAT[k] || k] || T.mats.player);
-    A.flash[k] = bakeFlat(SPR[k], T.flash);
-    if (T.shadow) A.shadow[k] = bakeFlat(SPR[k], T.shadow.c, T.shadow.dither, T.shadow.alpha);
+    const rows = redrawn[k] || SPR[k];
+    A.spr[k] = bakeSprite(rows, T.mats[SPRMAT[k] || k] || T.mats.player);
+    A.flash[k] = bakeFlat(rows, T.flash);
+    if (T.shadow) A.shadow[k] = bakeFlat(rows, T.shadow.c, T.shadow.dither, T.shadow.alpha);
   }
   A.tiles = T.tiles.map(d => [bakeTile(d, 0), bakeTile(d, 1)]);
   A.booms = { s: bakeBoom(7, T.boom, 1), m: bakeBoom(11, T.boom, 2.1), l: bakeBoom(17, T.boom, 4.2) };
   if (T.clouds) for (let n = 0; n < 3; n++) A.clouds.push(bakeCloud(44 + n * 16, 24 + n * 8, T.clouds.c, n));
-  artCache.set(T.id, A); return A;
+  artCache.set(id, A); return A;
 }
