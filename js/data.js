@@ -115,13 +115,13 @@ const SHOP = [
 const SEC_ORDER = ['seek', 'scat', 'lance'];
 const SEC_NAME = { seek: 'SEEKERS', scat: 'SCATTER', lance: 'LANCE' };
 
-/* Missions. script rows are [seconds, wave, args...]:
+/* Missions. The story behind each desc is in STORY.md; a desc fits 8 lines of 21 letters. script rows are [seconds, wave, args...]:
    snake dir n | vee x | pair | ogre x | dartwings n | squids n | swoop dir n | wall gapX | scorpions n dir | strafe dir   (x values are 0..1 across the screen)
    look is the mission's own detail + palette; ter is its terrain: noise seed, height thresholds, sentry density, scroll speed. */
 const CHAPTER = 'CHAPTER ONE: STATIC DAWN';
 const MISSIONS = [
   { id: 'm1', tag: '1', name: 'TIDEWATER', look: { d: '16bit', p: 'dusk' }, lv: 1, hp: 1, bonus: 1000, boss: 'goblinChief',
-    desc: 'GOBLINS HAVE DUG IN ALONG THE COAST. SWEEP THE SHORELINE AND BREAK THEIR CHIEF.',
+    desc: 'A BLACK DISC HAS TAKEN THE SUN, AND GOBLINS HAVE LANDED IN THE DARK. SWEEP THE COAST AND BREAK THEIR CHIEF.',
     ter: { seed: 5, th: [0.45, 0.52, 0.63], tur: 0.16, speed: 24 },
     script: [
       [2, 'snake', -1], [6.5, 'snake', 1], [11, 'vee', 0.5], [15, 'pair'], [20, 'swoop', 1, 4], [23, 'swoop', -1, 4],
@@ -129,7 +129,7 @@ const MISSIONS = [
       [57, 'wall', 0.5], [62, 'ogre', 0.3], [65, 'ogre', 0.7], [71, 'vee', 0.5], [73, 'dartwings', 4]] },
 
   { id: 'm2', tag: '2', name: 'GREENBELT', look: { d: '16bit', p: 'primary' }, need: 'm1', lv: 2, hp: 1.3, bonus: 1500, boss: 'hillOgre',
-    desc: "THE HORDE'S SUPPLY LINE RUNS THROUGH FARM COUNTRY. EXPECT SQUIDS AND SCORPIONS.",
+    desc: 'THE FIELDS OF VEGA ARE DYING IN THE DARK. THE HORDE HAULS SUPPLIES INLAND THROUGH THEM. EXPECT SQUIDS AND SCORPIONS.',
     ter: { seed: 11, th: [0.36, 0.43, 0.6], tur: 0.22, speed: 26 },
     script: [
       [2, 'swoop', 1, 5], [5, 'swoop', -1, 5], [9, 'squids', 3], [14, 'pair'], [17, 'dartwings', 4], [21, 'scorpions', 2, 1], [24, 'vee', 0.3], [26, 'vee', 0.7],
@@ -137,7 +137,7 @@ const MISSIONS = [
       [58, 'ogre', 0.25], [60, 'ogre', 0.75], [64, 'scorpions', 3, -1], [68, 'dartwings', 5], [72, 'pair'], [76, 'snake', 1, 6], [80, 'squids', 3]] },
 
   { id: 's1', tag: 'S1', special: true, name: 'DEAD SIGNAL', look: { d: '1bit', p: 'mono' }, need: 'm2', lv: 2, hp: 1.4, bonus: 3000, boss: 'cyclops',
-    desc: 'A JAMMING STORM HAS BLINDED YOUR SENSORS. FIND THE EYE BEHIND IT AND PUT IT OUT.',
+    desc: 'EVERY CHANNEL IS STATIC. SOMETHING OUT HERE IS JAMMING THEM TO HIDE WHAT IT GUARDS. FIND THE EYE AND PUT IT OUT.',
     ter: { seed: 31, th: [0.5, 0.56, 0.66], tur: 0.2, speed: 30 },
     script: [
       [1.5, 'snake', -1, 6], [3.5, 'snake', 1, 6], [7, 'dartwings', 4], [10, 'wall', 0.2], [12.5, 'wall', 0.8], [16, 'squids', 4], [20, 'swoop', 1, 6], [22, 'swoop', -1, 6],
@@ -145,7 +145,7 @@ const MISSIONS = [
       [49, 'squids', 5], [53, 'dartwings', 6], [57, 'ogre', 0.3], [58, 'ogre', 0.7], [62, 'snake', -1, 7], [63, 'snake', 1, 7]] },
 
   { id: 'm3', tag: '3', name: 'ASHFALL', look: { d: '16bit', p: 'blackout' }, need: 'm2', lv: 3, hp: 1.8, bonus: 2500, boss: 'lizardKing',
-    desc: 'THE FOUNDRY BURNS DAY AND NIGHT. PUNCH THROUGH THE ASH AND SLAY THE LIZARD KING.',
+    desc: 'A TETHER RUNS FROM THE GROUND TO THE BLACK DISC. THIS FOUNDRY FORGES ITS LINKS. SLAY THE LIZARD KING.',
     ter: { seed: 23, th: [0.3, 0.38, 0.58], tur: 0.28, speed: 26 },
     script: [
       [2, 'dartwings', 4], [5, 'strafe', 1], [8, 'scorpions', 3, 1], [11, 'squids', 4], [15, 'ogre', 0.3], [18, 'swoop', -1, 6], [20, 'swoop', 1, 6],
@@ -154,7 +154,7 @@ const MISSIONS = [
       [73, 'wall', 0.3], [75, 'wall', 0.7], [80, 'squids', 5], [84, 'snake', -1, 7], [85, 'snake', 1, 7]] },
 
   { id: 's2', tag: 'S2', special: true, name: 'DEEP GRID', look: { d: 'glow', p: 'neon' }, need: 'm3', lv: 3, hp: 1.8, bonus: 3500, boss: 'fallenAngel',
-    desc: 'A HIGH-SPEED RUN THROUGH THE ENEMY RELAY GRID. SENTRIES EVERYWHERE.',
+    desc: "THIS RELAY GRID POWERS THE TETHER'S ANCHOR. GO IN FAST AND CUT THE FEED. SENTRIES EVERYWHERE.",
     ter: { seed: 47, th: [0.42, 0.5, 0.6], tur: 0.4, speed: 60 },
     script: [
       [2, 'dartwings', 4], [4.5, 'swoop', 1, 6], [7, 'swoop', -1, 6], [10, 'scorpions', 3, 1], [13, 'squids', 4], [17, 'wall', 0.5], [20, 'dartwings', 6], [24, 'strafe', 1],
@@ -162,7 +162,7 @@ const MISSIONS = [
       [56, 'pair'], [59, 'swoop', 1, 7], [61, 'swoop', -1, 7]] },
 
   { id: 'm4', tag: '4', name: 'VIOLET CROWN', look: { d: '16bit', p: 'neon' }, need: 'm3', lv: 4, hp: 2.4, bonus: 5000, boss: 'darkPrince',
-    desc: 'THE DARK PRINCE HOLDS THE SKY OVER THE CAPITAL. END HIS REIGN.',
+    desc: "THE TETHER IS ANCHORED HERE, UNDER THE DARK PRINCE'S CROWN. END HIS REIGN AND CUT IT.",
     ter: { seed: 71, th: [0.4, 0.48, 0.6], tur: 0.32, speed: 30 },
     script: [
       [2, 'swoop', 1, 7], [4, 'swoop', -1, 7], [8, 'squids', 5], [12, 'ogre', 0.3], [13.5, 'ogre', 0.7], [18, 'dartwings', 6], [21, 'strafe', 1], [22.5, 'strafe', -1],

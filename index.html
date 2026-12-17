@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bit Raptor">
-<title>Bit Raptor</title>
-<meta name="claude:search" content="Bit Raptor is an original retro vertical scrolling shooter, a shoot 'em up played in the browser on a computer or a phone. Fly six missions with the mouse, the arrow keys or a finger, earn credits for every kill, and spend them in the hangar on cannon upgrades, missiles, a beam weapon, shield plating and screen-clearing nova charges. Each mission has its own pixel art look, from 16-bit shaded terrain to 1-bit black and white and glowing neon outlines, and the look can be switched at any time.">
+<title>Bit Raptor: Shadow Core</title>
+<meta name="claude:search" content="Bit Raptor: Shadow Core is an original retro vertical scrolling shooter, a shoot 'em up played in the browser on a computer or a phone. Fly six missions with the mouse, the arrow keys or a finger, earn credits for every kill, and spend them in the hangar on cannon upgrades, missiles, a beam weapon, shield plating and screen-clearing nova charges. Each mission has its own pixel art look, from 16-bit shaded terrain to 1-bit black and white and glowing neon outlines, and the look can be switched at any time.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500&family=Silkscreen:wght@400&display=swap" rel="stylesheet">
@@ -106,7 +106,7 @@ body{background:var(--ink);color:var(--bone);font-family:var(--body);height:100d
 </div>
 <main class="stage" id="stage">
   <div class="tube fx-scan" id="tube">
-    <canvas class="view" id="view" width="320" height="224" tabindex="0" aria-label="Bit Raptor game screen. Click or tap to play."></canvas>
+    <canvas class="view" id="view" width="320" height="224" tabindex="0" aria-label="Bit Raptor: Shadow Core game screen. Click or tap to play."></canvas>
     <canvas class="bloom" id="bloom" width="320" height="224" aria-hidden="true"></canvas>
     <div class="fx"></div>
   </div>
@@ -133,12 +133,13 @@ body{background:var(--ink);color:var(--bone);font-family:var(--body);height:100d
   <li><b>0</b>mission look</li>
 </ul>
 <!-- Raise v on all of these when any of them changes. The files depend on each other, and a browser that mixes old and new ones can't run the game. -->
-<script src="js/core.js?v=5"></script>
-<script src="js/looks.js?v=5"></script>
-<script src="js/data.js?v=5"></script>
-<script src="js/synth.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/mission.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/core.js?v=6"></script>
+<script src="js/looks.js?v=6"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/synth.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/mission.js?v=6"></script>
+<script src="js/title.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

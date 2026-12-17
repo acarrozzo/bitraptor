@@ -1,4 +1,4 @@
-# Bit Raptor
+# Bit Raptor: Shadow Core
 
 An original retro vertical scrolling shooter that runs in the browser. Plain HTML, canvas and JavaScript: no build step and no dependencies.
 
@@ -7,6 +7,7 @@ An original retro vertical scrolling shooter that runs in the browser. Plain HTM
 | Path | What it is |
 |---|---|
 | `index.html`, `js/` | The game. Chapter One has six missions, six bosses, a hangar shop, enemy intel files and a look switcher. |
+| `STORY.md` | The story, the seven chapters with their lands and tether lords, and the rules for writing it. |
 | `sound-lab/` | A page for auditioning every sound effect over your own music, in a produced metal set and several older synth voices, and tuning pitch, length, volume and shot-to-shot variation. |
 | `style-options/` | The visual style mixer: five detail styles crossed with six palettes, on a live scene. |
 
@@ -33,6 +34,8 @@ python3 -m http.server 8791
 | `[` and `]` | Change palette |
 | `-` and `=` | Change detail style |
 | 0 | Back to the mission's own look |
+
+A new game opens with a short story scene. Enter moves it on and Esc skips it. To replay it without starting over, run `BR.intro()` in the browser console.
 
 Progress is saved in the browser's local storage.
 
@@ -86,7 +89,8 @@ All of it lives in `js/`.
 | `synth.js` | Every sound effect, which take of each the game plays, and the mix. The sound lab loads it too. |
 | `audio.js` | The music slots, each song's beat map, and playing sounds on the beat. |
 | `mission.js` | The flight sim: terrain, weapons, enemies, bosses, pickups, HUD. |
-| `main.js` | Menus, save data, input and the frame loop. |
+| `title.js` | The title card (the wordmark, the Shadow Core behind it and the subhead) and the eclipse in the opening. Both are drawn in code and follow every palette and detail style. |
+| `main.js` | Menus, the opening's words, save data, input and the frame loop. |
 | `core.js` | Shared math, color helpers and the pixel fonts. |
 
 ## Music
@@ -113,4 +117,4 @@ To add a song, load it in the lab, which measures its tempo, beat, key and loudn
 
 Opened straight from disk, the game plays the song and the effects, but a browser won't let the page read the song file, so nothing ducks or locks to the beat. Serve the folder to get both.
 
-The script links in `index.html` carry a version, such as `?v=4`. Raise it on all of them, and on the lab's link to `synth.js`, when you publish a change to any script. Otherwise a returning player's browser can mix old and new files, and the game won't start.
+The script links in `index.html` carry a version, such as `?v=6`. Raise it on all of them, and on the lab's link to `synth.js`, when you publish a change to any script. Otherwise a returning player's browser can mix old and new files, and the game won't start.

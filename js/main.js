@@ -116,10 +116,11 @@ function clearUi() { ui.items = []; ui.n = 0; ui.onLR = null; ui.onBack = null; 
 let dragId = null, dragX = 0, dragY = 0, lastType = 'mouse', flyTip = true;
 function go(state) { G.state = state; root.classList.toggle('playing', state === 'play'); for (const k in keys) delete keys[k]; G.ptr.down = false; dragId = null; clearUi(); }
 function goTitle() { G.mission = null; G.confirmNew = false; go('title'); }
+function goIntro() { G.mission = null; G.intro = { beat: 0, t: 0, all: false, hit: null }; go('intro'); }
 function goHangar() { G.mission = null; go('hangar'); }
 function newGame() {
   if (hasSave && !G.confirmNew) { G.confirmNew = true; Sfx.no(); return; }
-  G.confirmNew = false; save = freshSave(); storeSave(); G.sels = {}; G.tab = 0; Sfx.ok(); goHangar();
+  G.confirmNew = false; save = freshSave(); storeSave(); G.sels = {}; G.tab = 0; Sfx.ok(); goIntro();
 }
 function launch(m) {
   if (!isOpen(m)) { Sfx.no(); return; }
@@ -199,33 +200,48 @@ function button(label, x, y, w, act, U) {
   txtC(label, x + w / 2, y + 4, over ? U.selfg : U.hi);
 }
 function para(str, x, y, max, c) { for (const ln of wrapText(str, max)) { txt(ln, x, y, c); y += 9; } return y; }
-function logo(x, y, sc, U) {
-  const ramp = [U.fg, U.fg, U.hi, U.hi, U.hi, U.warn, U.warn], s = 'BIT RAPTOR';
-  for (let pass = 0; pass < 2; pass++) for (let n = 0; n < s.length; n++) {
-    const g = FONT_BIG.rows[s[n]]; if (!g) continue;
-    for (let j = 0; j < 7; j++) {
-      ctx.fillStyle = pass ? ramp[j] : U.line;
-      for (let i = 0; i < 5; i++) if (g[j][i] === '#') ctx.fillRect(x + (n * 6 + i) * sc + (pass ? 0 : sc / 2), y + j * sc + (pass ? 0 : sc / 2), sc, sc);
-    }
-  }
-}
 
 /* ---------- screens ---------- */
 function drawTitle(U) {
   dither(0, 0, VW, VH, U.bg);
-  fill(0, 28, VW, 62, U.bg); fill(0, 28, VW, 1, U.line); fill(0, 89, VW, 1, U.line);
-  logo(42, 37, 4, U);
-  txtC(CHAPTER, VW / 2, 74, U.dim);
+  TitleCard.draw(ctx, G.T, performance.now() / 1000);
   const rows = [];
   if (hasSave) rows.push(['CONTINUE', () => { Sfx.ok(); goHangar(); }]);
   rows.push([G.confirmNew ? 'ERASE SAVE? PRESS AGAIN' : 'NEW GAME', newGame]);
   rows.push(['SOUND: ' + (opts.mute ? 'OFF' : 'ON'), toggleMute]);
-  const w = 170, h = rows.length * 15 + 9, y0 = 112;
+  const w = 170, h = rows.length * 15 + 9, y0 = 168 - (h >> 1);
   panel((VW - w) / 2, y0, w, h, U);
   rows.forEach((r, i) => menuRow(r[0], VW / 2, y0 + 5 + i * 15, w - 10, r[1], U));
   fill(0, VH - 17, VW, 17, U.bg); fill(0, VH - 17, VW, 1, U.line);
   const upright = touchUi && !root.classList.contains('land') && ((performance.now() / 3200) | 0) & 1;
   tinyC(!touchUi ? 'ARROWS AND ENTER, OR THE MOUSE' : upright ? 'TURN SIDEWAYS FOR A BIGGER SCREEN' : 'TAP A ROW TO PICK IT, THEN OK', VW / 2, VH - 10, U.dim);
+}
+
+/* The opening, shown when a new game starts. One entry per beat, two lines each, 50 letters a line at most.
+   In the first beat the core slides over the sun; in the last the Raptor takes off. */
+const OPENING = [
+  ['DAWN OVER THE FIELDS OF VEGA.', 'SOMETHING IS MOVING IN FRONT OF THE SUN.'],
+  ['IT STOPS THERE. EVERY CHANNEL TURNS TO STATIC.', 'THE FLEET RAN ON SUNLIGHT. IT WILL NOT FLY TODAY.'],
+  ['YOUR RAPTOR IS OLD. IT BURNS FUEL.', 'IT STARTS ON THE THIRD TRY.'],
+];
+const TYPE_RATE = 30, LINE_GAP = 12; // letters a second, and the pause between lines, in letters
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function drawIntro(U, dt) {
+  const I = G.intro, lines = OPENING[I.beat], last = I.beat === OPENING.length - 1, n = I.all ? 999 : Math.floor(I.t * TYPE_RATE), done = n >= lines[0].length + LINE_GAP + lines[1].length;
+  I.t += dt;
+  const p = I.beat ? 1 : clamp((I.t - 1) / 4, 0, 1), k = p * p * (3 - 2 * p);
+  if (k >= 1 && I.hit == null) { I.hit = 0; Sfx.warn(); } else if (I.hit != null) I.hit += dt;
+  const up = clamp((I.t - 1.6) / 2, 0, 1);
+  TitleCard.eclipse(ctx, G.T, performance.now() / 1000, k, last ? lerp(160, 64, up * (2 - up)) : null);
+  /* static: a burst as the sun goes out, then a few stray lines while the radio talk is on screen */
+  const noise = calm.matches || I.hit == null ? 0 : I.hit < 0.7 ? 70 : I.beat === 1 ? 7 : 0, f = Math.floor(performance.now() / 60);
+  for (let i = 0; i < noise; i++) fill(Math.floor(hash2(i, f, 1) * VW), Math.floor(hash2(i, f, 2) * 124), 4 + Math.floor(hash2(i, f, 3) * 34), 1, i % 3 ? U.line : U.dim);
+  const typed = (s, y, m, c) => { if (m > 0) txt(s.slice(0, m), Math.round((VW - textW(s)) / 2), y, c); };
+  typed(lines[0], 158, n, U.fg); typed(lines[1], 174, n - lines[0].length - LINE_GAP, last ? U.hi : U.fg);
+  tinyC((touchUi ? 'TAP' : 'ENTER') + (last ? ' FOR THE HANGAR' : ' TO GO ON - ' + (touchUi ? 'BACK' : 'ESC') + ' TO SKIP'), VW / 2, VH - 12, U.dim);
+  /* the first press finishes the typing, the next moves on */
+  row(0, 0, VW, VH, () => { if (!done) { I.all = true; return; } if (last) { Sfx.ok(); goHangar(); return; } Sfx.ui(); I.beat++; I.t = 0; I.all = false; });
+  ui.onBack = () => { Sfx.ok(); goHangar(); };
 }
 
 const TABS = ['MISSIONS', 'ARMORY', 'INTEL', 'SETUP'];
@@ -455,19 +471,22 @@ function drawFailed(U) {
     ['TARGETS', R.kills + ' / ' + R.total], ['EARNED, AND KEPT', 'CR ' + fmtCr(R.earned)], ['WALLET', 'CR ' + fmtCr(save.credits), U.hi]].concat(newFiles(R, U)),
     [['RETRY', () => launch(G.cur)], ['HANGAR', () => { Sfx.ui(); goHangar(); }]]);
 }
+/* one entry per paragraph */
+const ENDING = ['THE DARK PRINCE FALLS AND THE TETHER SNAPS. A SLIVER OF SUN COMES BACK.', "HIS LAST WORDS: YOU DON'T KNOW WHAT YOU'VE CUT."];
 function drawEnding(U) {
   dither(0, 0, VW, VH, U.bg);
-  const w = 220, h = 112, x = (VW - w) / 2, y0 = 52;
+  const lines = ENDING.flatMap(s => wrapText(s, 32).concat('')), w = 220, h = 66 + lines.length * 10, x = (VW - w) / 2, y0 = (VH - h) >> 1;
   panel(x, y0, w, h, U); txtC('CHAPTER ONE COMPLETE', VW / 2, y0 + 10, U.hi);
   fill(x + 10, y0 + 23, w - 20, 1, U.line);
   let y = y0 + 32;
-  for (const ln of wrapText('THE DARK PRINCE IS DOWN AND THE SKY OVER THE CAPITAL IS QUIET. FOR NOW.', 32)) { txtC(ln, VW / 2, y, U.fg); y += 10; }
-  tinyC('EVERY MISSION STAYS OPEN FOR REPLAY', VW / 2, y + 6, U.dim);
+  for (const ln of lines) { txtC(ln, VW / 2, y, U.fg); y += 10; }
+  tinyC('EVERY MISSION STAYS OPEN FOR REPLAY', VW / 2, y, U.dim);
   menuRow('BACK TO HANGAR', VW / 2, y0 + h - 22, w - 24, () => { Sfx.ok(); G.tab = 0; goHangar(); }, U);
 }
 
 /* ---------- frame ---------- */
 function musicKey() {
+  if (G.state === 'intro') return G.intro.hit == null ? 'title' : 'hangar'; // the music dies with the sun
   if (!inFlight()) return G.state === 'title' ? 'title' : 'hangar';
   if (G.mission && G.mission.boss) return 'boss';
   return G.cur.music || (G.cur.special ? 'special' : 'mission');
@@ -486,6 +505,7 @@ function step(dt) {
   const U = G.T.ui;
   switch (G.state) {
     case 'title': G.bg.update(dt); G.bg.render(ctx); drawTitle(U); break;
+    case 'intro': drawIntro(U, dt); break;
     case 'hangar': G.bg.update(dt); G.bg.render(ctx); drawHangar(U); break;
     case 'ending': G.bg.update(dt); G.bg.render(ctx); drawEnding(U); break;
     case 'play': G.mission.render(ctx); break;
@@ -629,6 +649,6 @@ const hotApi = window.claude && window.claude.hot;
 if (hotApi && hotApi.snapshot) hotApi.snapshot(() => ({ save: hasSave ? save : null }));
 if (hotApi && hotApi.ready) hotApi.ready(start); else start((hotApi && hotApi.data) || {});
 
-/* handle for tuning from the console: BR.G.mission, BR.launch(BR.MISSIONS[2]), BR.give(50000), BR.intel() to open every intel file */
-window.BR = { G, MISSIONS, opts, launch: m => { G.cur = m; G.lo = loadout(); G.T = null; go('play'); applyLook(); G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits }); }, give: n => { save.credits += n; storeSave(); }, intel: () => { for (const f of FILES) if (save.intel[f.id] == null) save.intel[f.id] = 0; storeSave(); }, get save() { return save; } };
+/* handle for tuning from the console: BR.G.mission, BR.launch(BR.MISSIONS[2]), BR.give(50000), BR.intel() to open every intel file, BR.intro() to replay the opening */
+window.BR = { G, MISSIONS, opts, intro: goIntro, launch: m => { G.cur = m; G.lo = loadout(); G.T = null; go('play'); applyLook(); G.mission = new Mission(m, G.T, G.lo, { wallet: save.credits }); }, give: n => { save.credits += n; storeSave(); }, intel: () => { for (const f of FILES) if (save.intel[f.id] == null) save.intel[f.id] = 0; storeSave(); }, get save() { return save; } };
 })();
