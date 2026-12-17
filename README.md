@@ -83,19 +83,34 @@ All of it lives in `js/`.
 |---|---|
 | `data.js` | Missions and their wave timings, enemy stats, boss attack patterns, intel names and notes, weapon numbers, shop prices. |
 | `looks.js` | Palettes, detail styles and every sprite, including the creature versions of the enemies. Sprites are drawn in code, so there are no image files. |
-| `audio.js` | The sound effects and the music slots. |
+| `synth.js` | Every sound effect, which take of each the game plays, and the mix. The sound lab loads it too. |
+| `audio.js` | The music slots, each song's beat map, and playing sounds on the beat. |
 | `mission.js` | The flight sim: terrain, weapons, enemies, bosses, pickups, HUD. |
 | `main.js` | Menus, save data, input and the frame loop. |
 | `core.js` | Shared math, color helpers and the pixel fonts. |
 
 ## Music
 
-The game has slots for title, hangar, mission, special and boss tracks, and they are silent until filled. Put MP3s in a `music/` folder beside `index.html` and name them in the `MUSIC` table at the top of `js/audio.js`. A mission can also name its own track with a `music` key in `data.js`.
+The game has slots for title, hangar, mission, special and boss tracks. NESCORE, made with Suno, fills all of them for now except the hangar, which is silent. It is `music/nescore.mp3`. When two slots share a song it plays on without restarting, so it runs straight from a mission into its boss.
+
+To add a track, put an MP3 in `music/` and name it in the `MUSIC` table at the top of `js/audio.js`. An empty slot stays silent. A mission can also name its own track with a `music` key in `data.js`.
 
 ## Sound effects
 
-Effects are synthesized at run time by a small layered synth, the same one the sound lab uses. To change one to a house voice or an extra take, pick and tune it in `sound-lab/`, then copy its layers into `SOUNDS` in `js/audio.js`, and any slider settings into `SOUND_TUNE` below it.
+Effects are built in code, so there are no sound files. `js/synth.js` holds them all, and the game and the sound lab both load it, so what you hear in the lab is what the game plays.
 
-The lab also has a METAL set, made to sit with heavy, modern-sounding music. **The game can't play it yet:** it needs the lab's newer synth and mix (`part`, `dip` and the `new` chain in the lab's `Engine`), which `js/audio.js` doesn't have. Until it does, the GAME NOW button in the lab plays the sounds and mix exactly as the game does, for comparison.
+To change one, pick it in `sound-lab/`, then put its name in `PICKS` at the top of `js/synth.js`. The recipes are in `METAL` below that, with their levels in `TRIM` and how far each one ducks the music in `DUCK`. Slider settings have to be worked into the recipe by hand. The lab's older house voices and your own samples can be auditioned there, but the game can't play them yet.
 
-Loading a track in the lab measures its tempo, beat, key and loudness. The METAL sounds retune to the key, scenes lock to the beat, and the effects level follows the track. The dials correct anything it gets wrong. Any sound can also take a sample of your own. Tracks and samples stay in the browser.
+The game renders each sound once, at the first click, and plays it back as a recording, which keeps a busy fight cheap on a phone.
+
+### On the beat
+
+The cannon fires on every sixteenth note of the song. It is silent by choice, since it never stops: `shot` is set to `OFF`, an empty take, in `PICKS`. The other sounds in flight wait for the next line of the beat, at most a tenth of a second. The boss alarm and the victory riff wait for a full beat. `SNAP` in `js/audio.js` sets which.
+
+`TEMPO` in `js/data.js` sets the cannon's rate, so a faster song means faster fire. Its damage per bolt is set to match: at 144 BPM it fires 20% faster than it used to, for 5/6 of the damage. Retune `d` in `GEAR.cannon` if the tempo changes.
+
+To add a song, load it in the lab, which measures its tempo, beat, key and loudness and follows the beat when the song drifts, as NESCORE does. `SoundLab.state` in the browser console then has the numbers for its entry in `SONGS` in `js/audio.js`. A song without an entry still plays, but nothing locks to it.
+
+Opened straight from disk, the game plays the song and the effects, but a browser won't let the page read the song file, so nothing ducks or locks to the beat. Serve the folder to get both.
+
+The script links in `index.html` carry a version, such as `?v=4`. Raise it on all of them, and on the lab's link to `synth.js`, when you publish a change to any script. Otherwise a returning player's browser can mix old and new files, and the game won't start.

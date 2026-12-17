@@ -74,12 +74,18 @@ const INTEL = [
 /* which enemy a mission wave or a boss call brings in */
 const WAVE_FOE = { snake: 'goblin', vee: 'goblin', swoop: 'goblin', wall: 'goblin', goblins: 'goblin', dartwings: 'dartwing', squids: 'squid', pair: 'orc', strafe: 'orc', ogre: 'ogre', scorpions: 'scorpion' };
 
+/* The song's tempo in beats per minute. The cannon fires one volley on every sixteenth note, following the song itself while it plays and this tempo when it doesn't. */
+const TEMPO = 144.05, SIXTEENTH = 15 / TEMPO;
+/* An enemy left with less armor than this is finished off. The cannon's bolts do a little under 1 damage to make up for how fast the beat fires them;
+   this keeps an enemy that one volley used to kill dying to one volley. Weapons that deal whole points never leave such a sliver. */
+const FINISH = 0.7;
+
 /* Player gear by level. The flight code fires from these and the armory's stat table prints them, so retune here.
    d is damage per hit in enemy armor points, cool is seconds between volleys, speed is pixels per second.
-   cannon x: where each bolt leaves the ship. seek pairs: missiles launch two at a time. scat spread: the fan's full angle in radians.
+   cannon x: where each bolt leaves the ship; its cool is set by the beat, so retune its d instead. seek pairs: missiles launch two at a time. scat spread: the fan's full angle in radians.
    lance w: the beam's half-width in pixels; it burns everything in line for dps. shield is in points, 10 to a unit. regen is points per second. */
 const GEAR = {
-  cannon: { speed: 330, lv: [{ x: [-3, 3], d: 1, cool: 0.125 }, { x: [-4, 0, 4], d: 1, cool: 0.125 }, { x: [-6, -2, 2, 6], d: 1, cool: 0.125 }, { x: [-6, -2, 2, 6], d: 1.5, cool: 0.1 }] },
+  cannon: { speed: 330, lv: [{ x: [-3, 3], d: 5 / 6, cool: SIXTEENTH }, { x: [-4, 0, 4], d: 5 / 6, cool: SIXTEENTH }, { x: [-6, -2, 2, 6], d: 5 / 6, cool: SIXTEENTH }, { x: [-6, -2, 2, 6], d: 1.5625, cool: SIXTEENTH }] },
   seek: { speed: 290, lv: [{ pairs: 1, d: 4, cool: 1.1 }, { pairs: 1, d: 5, cool: 0.75 }, { pairs: 2, d: 5, cool: 0.8 }] },
   scat: { speed: 260, lv: [{ n: 3, d: 1, cool: 0.3, spread: 0.44 }, { n: 5, d: 1, cool: 0.28, spread: 0.72 }, { n: 7, d: 1.5, cool: 0.26, spread: 1 }] },
   lance: { lv: [{ dps: 14, w: 2 }, { dps: 22, w: 3 }, { dps: 34, w: 4 }] },

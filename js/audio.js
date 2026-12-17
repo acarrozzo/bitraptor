@@ -1,182 +1,120 @@
 'use strict';
-/* Bit Raptor · audio: synthesized chip effects, plus slots for real music tracks.
-   The effects use the same layered synth as the sound lab page, so a pick made there sounds the same here.
+/* Bit Raptor · audio: plays the music and the sound effects through one mix, on one beat.
+   The effects themselves, and the mix, are in synth.js. Choose between takes in the sound lab, then name the winners in PICKS there.
 
    To add music, put MP3s in a music/ folder next to index.html and name them here. Empty slots stay silent.
    A mission can also name its own track with `music: 'key'` in data.js. */
-const MUSIC = { title: '', hangar: '', mission: '', special: '', boss: '' };
-
-/* Each sound is a list of layers:
-   w wave: p12 p25 pulse duty, sq square, tri, saw, sin, fm, n noise, nm metallic noise, wn white noise
-   f Hz or [from, to] · seq [notes] with step seconds · t delay · d length · v volume · a attack seconds · hold fraction held before decay
-   fm: r modulator ratio, i [index from, to] · lp, hp [from, to] low-pass and high-pass sweeps · bp [from, to] band-pass sweep with q
-   dist 0..1 drive · bits bit depth, for a crushed lo-fi edge
-   The voice named beside each one is the sound lab voice it was picked from. */
-const SOUNDS = {
-  shot: [{ w: 'p25', f: [1500, 520], d: 0.045, v: 0.16 }],                                                                         // PULSE
-  missile: [{ w: 'wn', lp: [400, 5200], d: 0.28, v: 0.3, dist: 0.5 }, { w: 'saw', f: [90, 260], d: 0.25, v: 0.16, dist: 0.7 }],   // CRUNCH
-  nova: [{ w: 'wn', lp: [3600, 50], d: 1, v: 1 }, { w: 'saw', f: [70, 700], d: 0.5, v: 0.3 }],                                     // CURRENT
-  hit: [{ w: 'fm', f: [520, 260], r: 3.5, i: [5, 0], d: 0.045, v: 0.16 }],                                                         // FM
-  boom: [{ w: 'wn', lp: [2500, 80], d: 0.35, v: 0.6, dist: 0.7 }, { w: 'sin', f: [140, 35], d: 0.3, v: 0.5 }],                     // CRUNCH
-  bigboom: [{ w: 'wn', lp: [1800, 50], d: 0.9, v: 0.8, dist: 0.8 }, { w: 'sin', f: [90, 25], d: 0.8, v: 0.7 }, { w: 'saw', f: [55, 30], d: 0.6, v: 0.25, dist: 0.9 }], // CRUNCH
-  hurt: [{ w: 'sq', seq: [220, 180, 150, 120], step: 0.03, v: 0.3 }, { w: 'n', f: [5000, 1000], d: 0.12, v: 0.22 }],               // PULSE
-  coin: [{ w: 'sq', seq: [988, 1319], step: 0.06, d: 0.2, v: 0.2 }],                                                               // PULSE
-  cell: [{ w: 'tri', seq: [523, 659, 784, 1047], step: 0.05, d: 0.28, v: 0.35 }],                                                  // PULSE
-  charge: [{ w: 'p25', f: [220, 1760], d: 0.9, v: 0.12, a: 0.5, hold: 0.9 }, { w: 'saw', f: [55, 220], d: 0.9, v: 0.14, a: 0.6, hold: 0.9, dist: 0.6 }], // not in the sound lab yet
-  beam: [{ w: 'saw', f: [104, 92], d: 1.4, v: 0.3, hold: 0.88, dist: 0.9 }, { w: 'wn', bp: [3200, 1400], q: 2.5, d: 1.4, v: 0.3, hold: 0.88 }, { w: 'sq', f: [1760, 196], d: 0.22, v: 0.22 }], // not in the sound lab yet
-  warn: [0, 0.5, 1].flatMap(t => [{ w: 'sq', f: 440, t, d: 0.2, v: 0.22 }, { w: 'sq', f: 330, t: t + 0.24, d: 0.2, v: 0.22 }]),    // CURRENT
-  clear: [{ w: 'p25', seq: [392, 523, 659, 784, 1047, 1047, 1047], step: 0.11, v: 0.22 }, { w: 'tri', seq: [131, 131, 165, 196, 262, 262, 262], step: 0.11, v: 0.3 }], // PULSE
-  lost: [{ w: 'saw', seq: [147, 139, 110, 82, 55], step: 0.2, v: 0.3, dist: 0.9 }, { w: 'wn', lp: [800, 60], t: 0.5, d: 0.8, v: 0.4 }], // CRUNCH
-  ui: [{ w: 'sq', f: 660, d: 0.03, v: 0.14 }],                                                                                     // CURRENT
-  ok: [{ w: 'p25', seq: [784, 1175], step: 0.05, d: 0.16, v: 0.2 }],                                                               // PULSE
-  no: [{ w: 'saw', f: [110, 70], d: 0.2, v: 0.3, dist: 0.9 }],                                                                     // CRUNCH
-  buy: [523, 659, 784, 1047].map((f, i) => ({ w: 'sq', f, t: i * 0.06, d: 0.07, v: 0.2 })),                                        // CURRENT
+const SONG = 'music/nescore.mp3';
+const MUSIC = { title: SONG, hangar: '', mission: SONG, special: SONG, boss: SONG };
+const MUSIC_LEVEL = 0.6;
+/* What the sound lab measured for each song, so effects can land on its beat.
+   key counts up from C, and is the one the effects are tuned to · loud is how far the song sits from the level the effects were made against, in dB
+   beat0, drift: see beatLine in synth.js. drift is in milliseconds here. A song without an entry plays fine, but nothing locks to it. */
+const SONGS = {
+  /* NESCORE: E minor, 144 BPM easing up to 145, 2:43. The breakdown is at 1:33. */
+  [SONG]: { bpm: TEMPO, key: 4, loud: -6.95, beat0: 0.2187,
+    drift: [-42, -44, -46, -46, -46, -46, -45, -47, -49, -50, -50, -46, -45, -46, -45, -44, -44, -43, -43, -43, -43, -42, -41, -42, -42, -39, -39, -41, -42, -43, -41, -39, -39, -39, -39, -39, -39, -39, -38, -40, -42,
+      -42, -43, -43, -42, -41, -41, -43, -46, -48, -51, -56, -60, -65, -70, -75, -81, -87, -99, -106, -114, -124, -129, -139, -153, -162, -175, -191, -206, -220, -233, -246, -267, -289, -313, -325, -342, -360, -377, -394, -411] },
 };
-/* Sound lab tuning, when a pick comes with any: p pitch in semitones, l length %, v volume %,
-   r vary: each play is detuned at random by up to this many semitones, so a repeated sound never lands twice the same. Example: shot: { p: 3, l: 80, r: 0.5 } */
-const SOUND_TUNE = {};
-/* Overall effects level. 0.42 matches the sound lab at its default master volume. */
-const SFX_LEVEL = 0.42;
+for (const k in SONGS) SONGS[k].drift = SONGS[k].drift.map(v => v / 1000);
 
-const Sfx = (() => {
-  let ac = null, master = null, muted = false;
-  const noise = {}, waves = {}, curves = {}, last = {}, live = {};
-  const HOLD = 4; // samples per shift-register step, so slow noise stays gritty
-  const OSC = { sq: 'square', tri: 'triangle', saw: 'sawtooth', sin: 'sine' };
-  function lfsr(short) {
-    const steps = short ? 93 : 32767, buf = ac.createBuffer(1, steps * HOLD, ac.sampleRate), d = buf.getChannelData(0);
-    let reg = 1;
-    for (let s = 0; s < steps; s++) {
-      const bit = (reg & 1) ^ ((reg >> (short ? 6 : 1)) & 1); reg = (reg >> 1) | (bit << 14);
-      const val = reg & 1 ? 1 : -1; for (let h = 0; h < HOLD; h++) d[s * HOLD + h] = val;
+const { Sfx, Music } = (() => {
+  const HOME = SONGS[SONG]; // the song the effects are tuned to
+  let eng = null, muted = false;
+
+  /* ---------- music ---------- */
+  const files = {}, bufs = {};
+  let key = null, want = '', cur = null; // cur is what is playing: { src, node, gain, t0, len }, or { src, el } when the browser won't hand over the file
+  const fetchSong = src => files[src] || (files[src] = fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }));
+  for (const src of new Set(Object.values(MUSIC))) if (src) fetchSong(src).catch(() => {});
+  const decode = src => bufs[src] || (bufs[src] = fetchSong(src).then(data => new Promise((ok, no) => eng.ac.decodeAudioData(data, ok, no))));
+  function stop() {
+    const c = cur; cur = null; if (!c) return;
+    if (c.el) { c.el.pause(); return; }
+    const t = eng.ac.currentTime; c.gain.gain.setTargetAtTime(0, t, 0.015); c.node.stop(t + 0.1);
+  }
+  function start() {
+    const src = want; if (!eng || !src || cur) return;
+    decode(src).then(buf => {
+      if (want !== src || cur) return; // something else was asked for while this loaded
+      const node = eng.ac.createBufferSource(), gain = eng.ac.createGain(), t0 = eng.ac.currentTime + 0.03;
+      node.buffer = buf; node.loop = true; node.connect(gain); gain.connect(eng.musicIn); node.start(t0); cur = { src, node, gain, t0, len: buf.duration };
+    }, () => { // a page opened straight from disk can't read files, so the song plays through a plain audio element: no ducking and no beat
+      if (want !== src || cur) return;
+      const el = new Audio(src); el.loop = true; el.volume = MUSIC_LEVEL; el.muted = muted; cur = { src, el }; el.play().catch(() => {});
+    });
+  }
+  /* The first beat line at or after t, in audio time, every `unit` sixteenth notes; null when no measured song is playing. */
+  function line(t, unit) {
+    const song = cur && cur.node && SONGS[cur.src]; if (!song) return null;
+    const pos = (t - cur.t0) % cur.len; return t + Synth.beatLine(song, pos, unit, x => Math.ceil(x - 1e-6)) - pos;
+  }
+
+  /* ---------- effects ---------- */
+  /* Each sound is rendered once, at the first click, then played back as a recording. That keeps a busy fight cheap on a phone.
+     COPIES is how many to render of the sounds that repeat most; the rest get one. */
+  const COPIES = { shot: 4, hit: 4, boom: 3, missile: 2, bigboom: 2, coin: 2 };
+  /* Which beat line each sound waits for, in sixteenth notes. Half is a thirty-second, at most 0.05 s, for things you did or that were done to you.
+     The boss alarm and the victory riff wait for the next full beat. Sounds not listed play at once. */
+  const SNAP = { shot: 1, missile: 1, hit: 1, boom: 1, bigboom: 1, coin: 1, cell: 1, hurt: 0.5, nova: 0.5, lost: 0.5, charge: 0.5, beam: 0.5, warn: 4, clear: 4 };
+  const GRACE = 0.012; // a line this recently gone still counts as now
+  const SHOT_AHEAD = 0.022; // the cannon fires about a frame before its line, so its sound can be set to land exactly on it
+  const bank = {}, live = {}, last = {}, turn = {}, early = {}; // early: when a sound was asked for before it had been rendered
+  async function renderAll() {
+    const menu = ['ok', 'ui', 'no', 'buy'], ids = menu.concat(Object.keys(Synth.PICKS).filter(id => !menu.includes(id)));
+    for (const id of ids) if (Synth.METAL[id][Synth.PICKS[id]].length) for (let i = 0; i < (COPIES[id] || 1); i++) { // an empty take is a sound turned off
+      try { const b = await Synth.render(eng.ac.sampleRate, id, Synth.PICKS[id], HOME.bpm, HOME.key); (bank[id] = bank[id] || []).push(b); } catch (e) { /* a sound that fails to build should never stop the game */ }
+      if (!i && performance.now() - early[id] < 400) play(id); // the click that woke the sound still gets its own
     }
-    return buf;
   }
   function init() {
-    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+    if (eng) { if (eng.ac.state !== 'running') eng.ac.resume().catch(() => {}); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      ac = new AC();
-      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
-      master = ac.createGain(); master.gain.value = muted ? 0 : SFX_LEVEL; master.connect(comp); comp.connect(ac.destination);
-      noise.n = lfsr(false); noise.nm = lfsr(true);
-      noise.wn = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-      const d = noise.wn.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    } catch (e) { ac = null; }
+      eng = Synth.Engine(new AC()); levels(); renderAll(); start();
+    } catch (e) { eng = null; }
   }
-  function pulse(duty) {
-    if (waves[duty]) return waves[duty];
-    const n = 64, re = new Float32Array(n), im = new Float32Array(n);
-    for (let k = 1; k < n; k++) re[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
-    return waves[duty] = ac.createPeriodicWave(re, im);
+  function levels() {
+    if (cur && cur.el) cur.el.muted = muted;
+    if (eng) { eng.level(muted ? 0 : 70, HOME.loud); eng.musicIn.gain.value = muted ? 0 : MUSIC_LEVEL; }
   }
-  function drive(k) {
-    if (curves[k]) return curves[k];
-    const n = 1024, c = new Float32Array(n), g = 1 + k * 30;
-    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * g) / Math.tanh(g); }
-    return curves[k] = c;
-  }
-  function crush(bits) {
-    const key = 'b' + bits; if (curves[key]) return curves[key];
-    const n = 2048, c = new Float32Array(n), lv = Math.pow(2, bits) - 1;
-    for (let i = 0; i < n; i++) c[i] = Math.round(i / (n - 1) * lv) / lv * 2 - 1;
-    return curves[key] = c;
-  }
-  const hz = f => Math.max(30, Math.min(20000, f));
-  function layer(v, m, t0) {
-    const t = t0 + (v.t || 0) * m.len, seq = v.seq, step = (v.step || 0.05) * m.len;
-    const d = (v.d != null ? v.d : seq.length * (v.step || 0.05)) * m.len;
-    const peak = Math.max(0.0001, (v.v || 0.2) * m.vol), end = t + d;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + Math.min(d * 0.5, v.a ? v.a * m.len : 0.003));
-    if (seq) g.gain.setValueAtTime(peak, end - Math.min(d * 0.4, 0.12 * m.len));
-    else if (v.hold) g.gain.setValueAtTime(peak, t + d * v.hold);
-    g.gain.exponentialRampToValueAtTime(0.0001, end);
-
-    const f0 = seq ? seq[0] : Array.isArray(v.f) ? v.f[0] : v.f, f1 = seq ? f0 : Array.isArray(v.f) ? v.f[1] : v.f;
-    const glide = (param, scale) => {
-      if (seq) seq.forEach((f, i) => param.setValueAtTime(f * m.pitch * scale, t + i * step));
-      else { param.setValueAtTime(f0 * m.pitch * scale, t); if (f1 !== f0) param.exponentialRampToValueAtTime(Math.max(1e-4, f1 * m.pitch * scale), end); }
-    };
-    let src;
-    if (v.w === 'n' || v.w === 'nm') { src = ac.createBufferSource(); src.buffer = noise[v.w]; src.loop = true; glide(src.playbackRate, HOLD / ac.sampleRate); }
-    else if (v.w === 'wn') { src = ac.createBufferSource(); src.buffer = noise.wn; src.loop = true; }
-    else {
-      src = ac.createOscillator();
-      if (v.w === 'p12' || v.w === 'p25') src.setPeriodicWave(pulse(v.w === 'p12' ? 0.125 : 0.25)); else src.type = OSC[v.w] || 'sine';
-      glide(src.frequency, 1);
-      if (v.w === 'fm') {
-        const mod = ac.createOscillator(), mg = ac.createGain(), base = f0 * m.pitch, i = v.i || [2, 0];
-        glide(mod.frequency, v.r || 2);
-        mg.gain.setValueAtTime(i[0] * base, t); mg.gain.linearRampToValueAtTime(i[1] * base, end);
-        mod.connect(mg); mg.connect(src.frequency); mod.start(t); mod.stop(end + 0.05);
-      }
+  function play(id) {
+    if (!eng || muted) return; if (!bank[id]) { early[id] = performance.now(); return; }
+    const now = eng.ac.currentTime + 0.004; let t = now;
+    if (SNAP[id]) {
+      const at = line(now - GRACE, SNAP[id]); if (at != null) t = Math.max(now, at);
+      if (last[id] && t - last[id] < (at == null ? 0.055 : 0.03)) return; // one of each sound to a line
+      last[id] = t;
     }
-    let out = src;
-    const sweep = (type, fr, q) => {
-      const f = ac.createBiquadFilter(); f.type = type; if (q) f.Q.value = q;
-      f.frequency.setValueAtTime(hz(fr[0] * m.pitch), t); f.frequency.exponentialRampToValueAtTime(hz(fr[1] * m.pitch), end);
-      out.connect(f); out = f;
-    };
-    if (v.lp) sweep('lowpass', v.lp);
-    if (v.hp) sweep('highpass', v.hp);
-    if (v.bp) sweep('bandpass', v.bp, v.q || 1.2);
-    if (v.dist) { const ws = ac.createWaveShaper(); ws.curve = drive(v.dist); out.connect(ws); out = ws; }
-    if (v.bits) { const ws = ac.createWaveShaper(); ws.curve = crush(v.bits); out.connect(ws); out = ws; }
-    out.connect(g); g.connect(master); src.start(t); src.stop(end + 0.05);
-    return g;
-  }
-  /* gap is the least time, in ms, between two plays of the same sound, so rapid fire doesn't pile up */
-  function play(id, gap) {
-    if (!ac || muted) return;
-    if (gap) { const n = performance.now(); if (last[id] && n - last[id] < gap) return; last[id] = n; }
-    const tn = SOUND_TUNE[id] || {}, semis = (tn.p || 0) + (tn.r ? (Math.random() * 2 - 1) * tn.r : 0);
-    const m = { pitch: Math.pow(2, semis / 12), len: (tn.l || 100) / 100, vol: (tn.v == null ? 100 : tn.v) / 100 };
-    const t0 = ac.currentTime + 0.01;
-    try { live[id] = SOUNDS[id].map(v => layer(v, m, t0)); } catch (e) { /* a sound that fails to build should never stop the game */ }
+    const n = turn[id] = ((turn[id] || 0) + 1) % bank[id].length, s = eng.ac.createBufferSource(), g = eng.ac.createGain();
+    s.buffer = bank[id][n]; g.gain.value = Synth.dB(Synth.rand(0.8)); s.connect(g); g.connect(eng.bus); s.start(t, Synth.LEAD);
+    eng.dip(Synth.DUCK[id], 1, t); live[id] = g;
   }
   /* fade out the latest play of a long sound whose cause has just ended */
-  function cut(id) {
-    const gs = live[id]; live[id] = null; if (!ac || !gs) return;
-    const t = ac.currentTime;
-    try { for (const g of gs) { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.02); } } catch (e) { /* it will end on its own */ }
-  }
-  return {
-    init,
-    setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : SFX_LEVEL; },
-    shot() { play('shot', 95); },
-    missile() { play('missile', 140); },
-    hit() { play('hit', 55); },
-    boom(big) { play(big ? 'bigboom' : 'boom', 55); },
-    hurt() { play('hurt', 80); },
-    coin() { play('coin'); },
-    cell() { play('cell'); },
-    ui() { play('ui', 40); },
-    ok() { play('ok'); },
-    no() { play('no'); },
-    buy() { play('buy'); },
-    warn() { play('warn'); },
-    charge() { play('charge'); },
-    beam() { play('beam'); },
-    beamOff() { cut('charge'); cut('beam'); },
-    nova() { play('nova'); },
-    clear() { play('clear'); },
-    lost() { play('lost'); },
-  };
-})();
+  function cut(id) { const g = live[id]; live[id] = null; if (g) g.gain.setTargetAtTime(0, eng.ac.currentTime, 0.02); }
 
-const Music = (() => {
-  let key = null, el = null, muted = false;
-  return {
+  const Sfx = {
+    init,
+    setMuted(m) { muted = m; levels(); },
+    boom(big) { play(big ? 'bigboom' : 'boom'); },
+    beamOff() { cut('charge'); cut('beam'); },
+  };
+  for (const id in Synth.PICKS) if (!Sfx[id]) Sfx[id] = () => play(id);
+
+  const Music = {
     play(k) {
       if (k === key) return; key = k;
-      if (el) { el.pause(); el = null; }
-      const src = MUSIC[k]; if (!src) return;
-      el = new Audio(src); el.loop = true; el.volume = 0.6; el.muted = muted;
-      el.play().catch(() => {});
+      const src = MUSIC[k] || ''; if (src && src === want) return; // the same song carries on, so a boss arriving doesn't restart it
+      want = src; stop(); start();
     },
     /* browsers only start audio after a click or key press; call this from those handlers */
-    kick() { if (el && el.paused) el.play().catch(() => {}); },
-    setMuted(m) { muted = m; if (el) el.muted = m; },
+    kick() { if (cur && cur.el && cur.el.paused) cur.el.play().catch(() => {}); else start(); },
+    setMuted(m) { muted = m; levels(); },
+    /* Seconds until the cannon should next fire to stay on the beat, for a cannon that has just fired; null when there is no beat to follow. */
+    nextShot() {
+      if (!eng || eng.ac.state !== 'running') return null;
+      const from = eng.ac.currentTime + SHOT_AHEAD, at = line(from + 7.5 / TEMPO, 1); return at == null ? null : at - from;
+    },
   };
+  return { Sfx, Music };
 })();

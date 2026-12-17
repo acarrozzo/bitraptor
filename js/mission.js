@@ -117,7 +117,7 @@ class Mission {
   credit(n, x, y) { this.stats.earned += n; if (x != null && n >= 100) this.floats.push({ x, y, t: 0, s: '+' + n }); }
   damage(f, d, x, y, quiet) {
     f.hp -= d; if (!quiet || ((this.time * 16) | 0) & 1) f.flash = 0.05;
-    if (f.hp <= 0) this.kill(f); else if (!quiet) { this.spark(x, y, 2); this.fx('hit'); }
+    if (f.hp < FINISH) this.kill(f); else if (!quiet) { this.spark(x, y, 2); this.fx('hit'); }
   }
   kill(f) {
     const D = FOE[f.type]; f.gone = true; this.stats.kills++; this.down(f.type);
@@ -221,12 +221,15 @@ class Mission {
     this.hitBoss(GEAR.nova.d, p.x, p.y, true);
     this.eshots.length = 0; this.endBeam();
   }
-  /* weapon numbers come from GEAR in data.js. A reload timer keeps its leftover, so a weapon fires at exactly its listed rate at any frame rate. */
+  /* weapon numbers come from GEAR in data.js. A reload timer keeps its leftover, so a weapon fires at exactly its listed rate at any frame rate.
+     The cannon takes its timing from the music when there is any, so every volley lands on a sixteenth note. */
   fireCannon() {
     const p = this.p, g = GEAR.cannon, v = g.lv[clamp(this.lo.cannon, 1, g.lv.length) - 1];
     /* every bolt flies straight up; upgrades add bolts inside the ship's own width instead of fanning out */
     for (const dx of v.x) this.pshots.push({ x: p.x + dx, y: p.y - 7, vx: 0, vy: -g.speed, d: v.d, k: 0 });
-    p.cool += v.cool; this.fx('shot');
+    const beat = this.attract ? null : Music.nextShot();
+    if (beat == null) p.cool += v.cool; else p.cool = beat;
+    this.fx('shot');
   }
   fireSecondary(dt) {
     const p = this.p, lo = this.lo, a = lo.active, L = a ? lo.sec[a] : 0; if (!L) return;
