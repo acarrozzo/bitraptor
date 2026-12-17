@@ -12,7 +12,7 @@ const MUSIC_LEVEL = 0.6;
    beat0, drift: see beatLine in synth.js. drift is in milliseconds here. A song without an entry plays fine, but nothing locks to it. */
 const SONGS = {
   /* NESCORE: E minor, 144 BPM easing up to 145, 2:43. The breakdown is at 1:33. */
-  [SONG]: { bpm: TEMPO, key: 4, loud: -6.95, beat0: 0.2187,
+  [SONG]: { bpm: 144.05, key: 4, loud: -6.95, beat0: 0.2187,
     drift: [-42, -44, -46, -46, -46, -46, -45, -47, -49, -50, -50, -46, -45, -46, -45, -44, -44, -43, -43, -43, -43, -42, -41, -42, -42, -39, -39, -41, -42, -43, -41, -39, -39, -39, -39, -39, -39, -39, -38, -40, -42,
       -42, -43, -43, -42, -41, -41, -43, -46, -48, -51, -56, -60, -65, -70, -75, -81, -87, -99, -106, -114, -124, -129, -139, -153, -162, -175, -191, -206, -220, -233, -246, -267, -289, -313, -325, -342, -360, -377, -394, -411] },
 };
@@ -56,9 +56,8 @@ const { Sfx, Music } = (() => {
   const COPIES = { shot: 4, hit: 4, boom: 3, missile: 2, bigboom: 2, coin: 2 };
   /* Which beat line each sound waits for, in sixteenth notes. Half is a thirty-second, at most 0.05 s, for things you did or that were done to you.
      The boss alarm and the victory riff wait for the next full beat. Sounds not listed play at once. */
-  const SNAP = { shot: 1, missile: 1, hit: 1, boom: 1, bigboom: 1, coin: 1, cell: 1, hurt: 0.5, nova: 0.5, lost: 0.5, charge: 0.5, beam: 0.5, warn: 4, clear: 4 };
+  const SNAP = { missile: 1, hit: 1, boom: 1, bigboom: 1, coin: 1, cell: 1, hurt: 0.5, nova: 0.5, lost: 0.5, charge: 0.5, beam: 0.5, warn: 4, clear: 4 };
   const GRACE = 0.012; // a line this recently gone still counts as now
-  const SHOT_AHEAD = 0.022; // the cannon fires about a frame before its line, so its sound can be set to land exactly on it
   const bank = {}, live = {}, last = {}, turn = {}, early = {}; // early: when a sound was asked for before it had been rendered
   async function renderAll() {
     const menu = ['ok', 'ui', 'no', 'buy'], ids = menu.concat(Object.keys(Synth.PICKS).filter(id => !menu.includes(id)));
@@ -110,11 +109,6 @@ const { Sfx, Music } = (() => {
     /* browsers only start audio after a click or key press; call this from those handlers */
     kick() { if (cur && cur.el && cur.el.paused) cur.el.play().catch(() => {}); else start(); },
     setMuted(m) { muted = m; levels(); },
-    /* Seconds until the cannon should next fire to stay on the beat, for a cannon that has just fired; null when there is no beat to follow. */
-    nextShot() {
-      if (!eng || eng.ac.state !== 'running') return null;
-      const from = eng.ac.currentTime + SHOT_AHEAD, at = line(from + 7.5 / TEMPO, 1); return at == null ? null : at - from;
-    },
   };
   return { Sfx, Music };
 })();

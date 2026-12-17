@@ -105,9 +105,9 @@ The game renders each sound once, at the first click, and plays it back as a rec
 
 ### On the beat
 
-The cannon fires on every sixteenth note of the song. It is silent by choice, since it never stops: `shot` is set to `OFF`, an empty take, in `PICKS`. The other sounds in flight wait for the next line of the beat, at most a tenth of a second. The boss alarm and the victory riff wait for a full beat. `SNAP` in `js/audio.js` sets which.
+Sounds in flight wait for the next sixteenth note of the song, at most a tenth of a second. The boss alarm and the victory riff wait for a full beat. `SNAP` in `js/audio.js` sets which.
 
-`TEMPO` in `js/data.js` sets the cannon's rate, so a faster song means faster fire. Its damage per bolt is set to match: at 144 BPM it fires 20% faster than it used to, for 5/6 of the damage. Retune `d` in `GEAR.cannon` if the tempo changes.
+The cannon keeps its own rate, set in `GEAR` in `js/data.js`, so a song's tempo never changes how strong it is. It is silent by choice, since it never stops: `shot` is set to `OFF`, an empty take, in `PICKS`.
 
 To add a song, load it in the lab, which measures its tempo, beat, key and loudness and follows the beat when the song drifts, as NESCORE does. `SoundLab.state` in the browser console then has the numbers for its entry in `SONGS` in `js/audio.js`. A song without an entry still plays, but nothing locks to it.
 
