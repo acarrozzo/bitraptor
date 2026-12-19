@@ -61,7 +61,7 @@ function bakeMark(T) {
 const FACE_MASK = (() => { const [c, x] = mk(FACE.W, FACE.H); x.fillStyle = '#ffffff'; for (let j = 0; j < FACE.H; j++) for (let i = 0; i < FACE.W; i++) if (FACE.has(i, j)) x.fillRect(i, j, 1, 1); return c; })();
 
 /* the small type: the subhead on its plate, and the chapter under BIT on a patch of the band, so nothing behind either one shows through */
-function bakeType(T) {
+function bakeType(T, chapter) {
   const U = T.ui, [c, x] = mk(VW, VH), hi = legible(T.mats.ogre[4], U), lo = legible(T.mats.ogre[3], U), edge = pick(T.mats.ogre[2]);
   const [px, py, pw, ph] = PLATE, cells = [...SUBHEAD].map(ch => ch === ' ' ? 4 : 6), wide = cells.reduce((a, b) => a + b, -1) * 2;
   x.fillStyle = U.bg; x.fillRect(px, py - 1, pw, ph + 2); x.fillStyle = edge; x.fillRect(px, py, pw, 1); x.fillRect(px, py + ph - 1, pw, 1);
@@ -71,7 +71,7 @@ function bakeType(T) {
     if (g) for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (g[j][i] === '#') { x.fillStyle = j < 4 ? hi : lo; x.fillRect(tx + i * 2, py + 3 + j * 2, 2, 2); }
     tx += cells[n] * 2;
   });
-  CHAPTER.split(': ').forEach((s, i) => { x.fillStyle = U.bg; x.fillRect(MARK.x, 84 + i * 9, tinyW(s) + 2, 8); drawTiny(x, s, MARK.x + 1, 85 + i * 9, i ? U.fg : U.dim); });
+  chapter.split(': ').forEach((s, i) => { x.fillStyle = U.bg; x.fillRect(MARK.x, 84 + i * 9, tinyW(s) + 2, 8); drawTiny(x, s, MARK.x + 1, 85 + i * 9, i ? U.fg : U.dim); });
   return c;
 }
 
@@ -148,7 +148,7 @@ function bakeLand(T) {
 }
 
 const baked = new Map();
-function bakedFor(T) { let B = baked.get(T.id); if (!B) { B = { mark: bakeMark(T), type: bakeType(T), core: [] }; baked.set(T.id, B); } return B; }
+function bakedFor(T) { let B = baked.get(T.id); if (!B) { B = { mark: bakeMark(T), type: {}, core: [] }; baked.set(T.id, B); } return B; }
 function coreFrame(B, T, t) { const f = Math.floor(t * CORE.fps) % CORE.frames; return B.core[f] || (B.core[f] = bakeCore(T, f)); }
 /* k is how far the core has slid over the sun, 0 to 1. shipY is the height of the Raptor, which climbs from behind the hills; leave it out for no ship. */
 function eclipse(ctx, T, t, k, shipY) {
@@ -161,13 +161,14 @@ function eclipse(ctx, T, t, k, shipY) {
   if (shipY != null) { const im = getArt(T).spr.player; ctx.drawImage(im, CORE.x - im.width, Math.round(shipY) - im.height, im.width * 2, im.height * 2); }
   ctx.drawImage(B.land, 0, LAND);
 }
-function draw(ctx, T, t) {
-  const U = T.ui, B = bakedFor(T), half = CORE.r + CORE.reach, core = coreFrame(B, T, t);
+/* chapter is the small label under BIT, such as 'CHAPTER ONE: STATIC DAWN' */
+function draw(ctx, T, t, chapter) {
+  const U = T.ui, B = bakedFor(T), half = CORE.r + CORE.reach, core = coreFrame(B, T, t), type = B.type[chapter] || (B.type[chapter] = bakeType(T, chapter));
   ctx.fillStyle = U.bg; ctx.fillRect(0, BAND[0], VW, BAND[1] - BAND[0]);
   ctx.fillStyle = U.line; ctx.fillRect(0, BAND[0], VW, 1); ctx.fillRect(0, BAND[1] - 1, VW, 1);
   drawBits(ctx, T, t);
   ctx.drawImage(core, CORE.x - half, CORE.y - half);
-  ctx.drawImage(B.type, 0, 0);
+  ctx.drawImage(type, 0, 0);
   ctx.drawImage(B.mark, MARK.x - PAD, MARK.y - PAD);
   drawGlint(ctx, T, t);
 }

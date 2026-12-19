@@ -39,6 +39,9 @@ function forge(W, H, parts) {
   return rows;
 }
 
+/* a drawing made facing down, turned to face right */
+const turned = rows => Array.from({ length: rows[0].length }, (_, y) => rows.map(r => r[y]).join(''));
+
 const SPR = {
   player: mirror([
     '.......0', '......04', '......03', '.....035', '.....035', '.....025', '....0123', '0...0123',
@@ -61,6 +64,7 @@ const SPR = {
   coin: mirror(['...0', '..03', '.034', '0344', '.023', '..02', '...0']),
   cell: mirror(['.000', '0222', '0235', '0255', '0235', '0222', '.000']),
   novap: mirror(['...3', '.0.3', '..34', '3345', '..34', '.0.3', '...3']),
+  shard: mirror(['....0', '...03', '..034', '..034', '.0345', '.0345', '..034', '..023', '...02', '....0']), // a Core Shard: what a Shard Guardian leaves behind
 };
 /* the enemies above and the bosses below are the ship drawings; CREATURES further down redraws them as monsters */
 /* bosses face down: engines glow along the top edge, guns along the bottom */
@@ -120,6 +124,123 @@ SPR.cyclops = forge(63, 35, [
   { e: [31.5, 17, 3, 3], t: 6, bev: false },
   { r: [3, 16, 4, 2], t: 5, bev: false },
 ]);
+/* Chapter Two. The hammerhead charges sideways, so it faces right and is flipped to go left. */
+SPR.hammerhead = turned(forge(17, 23, [
+  { r: [6, 0, 5, 2], t: 6, bev: false },
+  { p: [[8.5, 1], [5, 4], [5, 17], [8.5, 18]], t: 2 },
+  { p: [[6, 6], [0, 12], [0, 15], [6, 13]], t: 1 },
+  { r: [8, 4, 1, 10], t: 4, bev: false },
+  { r: [1, 16, 8, 5], t: 3 }, { r: [2, 18, 2, 2], t: 5, bev: false },
+]));
+SPR.heavyWalrus = forge(65, 45, [
+  { r: [15, 0, 8, 3], t: 6, bev: false },
+  { e: [9, 20, 9, 13], t: 1 }, { r: [6, 13, 6, 14], t: 2 },
+  { p: [[18, 3], [32.5, 2], [32.5, 36], [20, 34], [10, 25], [11, 10]], t: 2 },
+  { e: [32.5, 17, 14, 12], t: 3 },
+  { r: [21, 14, 6, 1], t: 1, bev: false }, { r: [21, 17, 6, 1], t: 1, bev: false }, { r: [21, 20, 6, 1], t: 1, bev: false },
+  { e: [32.5, 16, 4, 4], t: 6, bev: false },
+  { e: [32.5, 31, 8, 5], t: 1 },
+  { p: [[22, 29], [30, 29], [28, 45], [25, 45]], t: 4 },
+  { r: [7, 18, 4, 4], t: 5, bev: false },
+]);
+SPR.jellyfish = forge(17, 17, [
+  { r: [2, 9, 4, 6], t: 1 }, { e: [8.5, 7, 8, 7], t: 2 }, { e: [8.5, 6, 5, 4], t: 3 },
+  { r: [3, 13, 2, 2], t: 5, bev: false }, { e: [8.5, 7, 2.2, 2.2], t: 6, bev: false },
+]);
+SPR.snowOwl = forge(27, 17, [
+  { p: [[14.5, 2], [0, 7], [0, 10], [7, 10], [10, 14], [14.5, 17]], t: 2 },
+  { p: [[14.5, 3], [4, 8], [14.5, 12]], t: 4 }, { r: [3, 8, 4, 1], t: 1, bev: false },
+  { r: [11, 10, 2, 2], t: 5, bev: false }, { r: [11, 0, 5, 3], t: 6, bev: false },
+]);
+SPR.greatWhite = forge(51, 57, [
+  { r: [19, 0, 5, 4], t: 6, bev: false },
+  { p: [[14, 22], [0, 38], [0, 43], [14, 38]], t: 1 }, { p: [[18, 4], [8, 1], [12, 12], [18, 14]], t: 1 },
+  { p: [[26.5, 2], [17, 5], [13, 20], [13, 44], [19, 55], [26.5, 57]], t: 2 },
+  { p: [[26.5, 7], [20, 12], [18, 42], [26.5, 48]], t: 3 }, { e: [25.5, 30, 3, 7], t: 5, bev: false },
+  { r: [16, 44, 3, 9], t: 1 }, { r: [20, 50, 3, 3], t: 6, bev: false }, { r: [15, 24, 2, 8], t: 1, bev: false },
+]);
+SPR.banshee = forge(49, 47, [
+  { p: [[9, 11], [4, 0], [14, 7]], t: 3 }, { p: [[17, 32], [25.5, 47], [25.5, 32]], t: 2 },
+  { e: [24.5, 20, 24, 15], t: 2 }, { e: [24.5, 20, 18, 10.5], t: 1 }, { e: [24.5, 20, 11, 7], t: 3 },
+  { e: [24.5, 20, 5, 4], t: 6, bev: false }, { r: [3, 19, 3, 3], t: 5, bev: false },
+]);
+SPR.yeti = forge(67, 49, [
+  { r: [19, 0, 7, 4], t: 6, bev: false },
+  { r: [3, 12, 12, 22], t: 1 }, { e: [9, 37, 9, 10], t: 2 }, { r: [6, 38, 6, 5], t: 5, bev: false },
+  { p: [[20, 3], [34.5, 2], [34.5, 44], [22, 38], [14, 24], [14, 10]], t: 3 },
+  { e: [33.5, 19, 12, 11], t: 2 }, { e: [33.5, 19, 5, 5], t: 6, bev: false },
+  { p: [[20, 36], [34.5, 49], [34.5, 36]], t: 4 },
+]);
+SPR.kraken = forge(81, 51, [
+  { r: [32, 0, 6, 3], t: 6, bev: false },
+  { r: [7, 24, 7, 20], t: 1 }, { r: [19, 31, 6, 20], t: 1 }, { r: [30, 34, 5, 14], t: 2 },
+  { e: [40.5, 18, 33, 17], t: 2 }, { e: [40.5, 14, 22, 11], t: 3 },
+  { e: [23, 22, 6, 6], t: 1 }, { e: [23, 22, 4, 4], t: 6, bev: false }, { e: [40.5, 29, 6, 5], t: 5, bev: false },
+]);
+/* an arm of the Kraken as it stands in its hole, and the piece a strike is made of */
+SPR.krakenArm = forge(19, 33, [
+  { p: [[10.5, 0], [3, 5], [6, 12], [10.5, 10]], t: 3 }, { r: [6, 9, 7, 7], t: 2 }, { r: [5, 15, 9, 9], t: 1 }, { r: [4, 23, 11, 10], t: 2 },
+  { r: [8, 17, 3, 3], t: 6, bev: false }, { r: [8, 26, 3, 3], t: 5, bev: false },
+]);
+SPR.armSeg = forge(13, 13, [{ e: [6.5, 6.5, 6.5, 6.5], t: 2 }, { e: [6.5, 6.5, 3, 3], t: 4 }]);
+SPR.boulder = forge(15, 15, [{ e: [7.5, 7.5, 7.5, 7.5], t: 3 }, { e: [7.5, 6, 4, 3], t: 4 }, { r: [4, 10, 3, 1], t: 1, bev: false }]);
+SPR.fin = forge(13, 19, [{ p: [[7.5, 0], [2, 11], [0, 19], [7.5, 16]], t: 2 }, { r: [6, 5, 1, 9], t: 4, bev: false }]);
+/* Chapter Three. A beetle is small enough to be drawn by hand; the Sphinx lies facing the player, paws forward and headdress over them. */
+SPR.beetle = mirror(['.0...', '..012', '.0123', '01235', '01225', '01235', '.0123', '..000']);
+SPR.stoneSphinx = forge(67, 45, [
+  { r: [22, 0, 6, 3], t: 6, bev: false },
+  { e: [11, 14, 10, 12], t: 1 },
+  { p: [[17, 3], [33.5, 2], [33.5, 30], [22, 30], [12, 22], [12, 8]], t: 2 },
+  { r: [13, 22, 9, 22], t: 3 }, { r: [15, 42, 2, 3], t: 5, bev: false }, { r: [19, 42, 2, 3], t: 5, bev: false },
+  { p: [[33.5, 12], [23, 16], [25, 36], [33.5, 40]], t: 4 },
+  { e: [33.5, 26, 6, 8], t: 3 }, { r: [29, 24, 3, 2], t: 6, bev: false }, { r: [32, 32, 3, 1], t: 1, bev: false },
+]);
+/* A Wisp is a lit lens in a dark ring. The Manticore faces the player: bat wings behind it, paws forward, and its tail curled up over its back with the sting at the top,
+   which is where its spikes leave from. A spike is drawn as it stands in the ground. */
+SPR.wisp = mirror(['....000', '..00122', '.012233', '.023345', '0123456', '0234566', '0234566', '0234566', '0123456', '.023345', '.012233', '..00122', '....000']);
+SPR.spike = mirror(['...0', '..06', '..04', '..03', '.023', '.023', '.012', '0012', '0011', '.000']);
+SPR.manticore = forge(69, 47, [
+  { p: [[25, 13], [11, 3], [1, 7], [0, 23], [5, 18], [9, 27], [13, 20], [17, 29], [25, 27]], t: 1 },
+  { p: [[25, 13], [11, 3], [1, 7], [3, 10], [11, 7], [23, 17]], t: 3 }, { r: [8, 7, 1, 16], t: 2, bev: false }, { r: [14, 9, 1, 16], t: 2, bev: false },
+  { e: [34.5, 13, 4, 5], t: 2 }, { e: [34.5, 7, 3.5, 4], t: 3 }, { p: [[34.5, 0], [31, 5], [34.5, 6]], t: 5, bev: false }, { r: [33, 1, 3, 2], t: 6, bev: false },
+  { e: [34.5, 25, 13, 12], t: 2 },
+  { r: [20, 29, 7, 14], t: 3 }, { r: [20, 41, 7, 4], t: 4 }, { r: [21, 45, 1, 2], t: 5, bev: false }, { r: [25, 45, 1, 2], t: 5, bev: false },
+  { p: [[27, 20], [24, 14], [31, 18]], t: 3 },
+  { e: [34.5, 29, 10, 10], t: 1 }, { e: [34.5, 31, 6.5, 7.5], t: 3 },
+  { r: [30, 28, 2, 2], t: 6, bev: false }, { r: [33, 34, 3, 2], t: 1, bev: false }, { r: [32, 36, 1, 2], t: 4, bev: false },
+]);
+/* A Falcon is drawn from above, flying up the screen, since it comes from behind. Medusa faces the player: a head in a mane of snakes, each with a head of its own, over a coiled tail;
+   the gaze leaves from her eyes. The Phoenix faces the player with its wings spread and its tail plumes burning behind it, and `ashes` is what is left of it between its two lives.
+   The Glass Wizard is a robed figure in a pointed hat, cut like glass, with a prism in each hand. His copies are the same drawing. */
+SPR.falcon = mirror(['.......0', '......05', '......03', '.....034', '0...0234', '00.01234', '02012234', '.0211223', '..001123', '....0012', '.....003', '.....0.0']);
+SPR.medusa = forge(65, 47, [
+  { p: [[27, 9], [31, 8], [23, 0], [20, 2]], t: 2 }, { e: [21, 2.5, 2.6, 2.4], t: 3 },
+  { p: [[23, 11], [26, 14], [10, 4], [9, 7]], t: 2 }, { e: [8.5, 5, 3, 2.6], t: 3 },
+  { p: [[22, 15], [22, 19], [4, 16], [4, 13]], t: 2 }, { e: [4, 14.5, 3.4, 2.8], t: 3 },
+  { p: [[22, 19], [25, 23], [9, 30], [7, 27]], t: 2 }, { e: [7, 28.5, 3.2, 2.8], t: 3 },
+  { r: [20, 2, 1, 1], t: 6, bev: false }, { r: [7, 4, 1, 1], t: 6, bev: false }, { r: [2, 14, 1, 1], t: 6, bev: false }, { r: [5, 28, 1, 1], t: 6, bev: false },
+  { e: [32.5, 39, 13, 7], t: 1 }, { e: [32.5, 38, 8, 4], t: 2 }, { p: [[22, 40], [14, 46], [22, 47], [27, 44]], t: 2 },
+  { p: [[21, 27], [33, 24], [33, 38], [25, 36]], t: 2 }, { p: [[26, 28], [33, 27], [33, 36], [28, 35]], t: 3 },
+  { e: [32.5, 17, 9, 10.5], t: 3 }, { e: [32.5, 18, 6, 7], t: 4 },
+  { r: [27, 15, 4, 3], t: 6, bev: false }, { r: [28, 16, 2, 1], t: 1, bev: false }, { r: [30, 23, 3, 1], t: 1, bev: false },
+]);
+SPR.phoenix = forge(75, 45, [
+  { p: [[31, 14], [15, 3], [0, 11], [2, 25], [8, 20], [12, 31], [18, 24], [23, 35], [31, 27]], t: 2 },
+  { p: [[30, 15], [15, 6], [4, 12], [10, 17], [18, 16], [29, 22]], t: 4 },
+  { r: [9, 9, 1, 12], t: 1, bev: false }, { r: [16, 8, 1, 17], t: 1, bev: false }, { r: [23, 11, 1, 19], t: 1, bev: false }, { r: [1, 12, 2, 3], t: 6, bev: false },
+  { p: [[33, 13], [28, 0], [34, 6], [38, 0], [38, 13]], t: 6, bev: false },
+  { e: [37.5, 22, 7.5, 12], t: 3 }, { e: [37.5, 21, 3.5, 6], t: 6, bev: false },
+  { e: [37.5, 35, 5, 5.5], t: 4 }, { r: [34, 33, 2, 2], t: 1, bev: false }, { p: [[35, 39], [38, 45], [38, 39]], t: 5, bev: false },
+]);
+SPR.ashes = forge(27, 11, [{ p: [[1, 11], [7, 6], [14, 3], [14, 11]], t: 1 }, { p: [[6, 11], [10, 7], [14, 6], [14, 11]], t: 2 }, { e: [13.5, 9, 3, 1.6], t: 6, bev: false }]);
+SPR.glassWizard = forge(49, 47, [
+  { p: [[16, 22], [5, 25], [2, 31], [8, 32], [15, 28]], t: 2 }, { p: [[3.5, 17], [0, 25], [7, 25]], t: 5, bev: false }, { r: [3, 22, 1, 2], t: 6, bev: false },
+  { p: [[16, 20], [25, 19], [25, 47], [7, 47], [12, 31]], t: 2 }, { p: [[20, 22], [25, 21], [25, 45], [15, 45]], t: 3 }, { r: [18, 27, 1, 17], t: 4, bev: false }, { r: [11, 40, 1, 6], t: 1, bev: false },
+  { p: [[25, -1], [18, 13], [25, 13]], t: 3 }, { r: [13, 13, 12, 2], t: 4 }, { e: [24.5, 18, 6, 4.5], t: 1 },
+  { r: [21, 17, 2, 2], t: 6, bev: false },
+  { e: [24.5, 31, 3.2, 3.2], t: 6, bev: false },
+]);
+SPR.decoy = SPR.glassWizard;
 /* The same enemies drawn as creatures. Special missions use these and the rest use the ships, unless Setup's ENEMY ART row fixes one set for all;
    nothing else about an enemy changes.
    Each one is about the size of its ship and painted with the same palette material, and its attacks still leave from the same places:
@@ -209,18 +330,83 @@ const CREATURES = {
     { r: [31, 11, 2, 1], t: 6, bev: false }, { r: [32, 15, 5, 1], t: 1, bev: false },
   ]),
 };
+CREATURES.hammerhead = turned(forge(17, 23, [
+  { p: [[8.5, 5], [2, 0], [6, 6]], t: 1 },
+  { e: [8.5, 11, 3.6, 8.5], t: 2 },
+  { p: [[6, 8], [0, 14], [6, 13]], t: 1 },
+  { r: [8, 6, 1, 8], t: 4, bev: false },
+  { p: [[8.5, 16], [0, 17], [0, 21], [8.5, 23]], t: 3 }, { r: [1, 18, 2, 2], t: 6, bev: false },
+]));
+/* flippers, folds, whiskers and two long tusks */
+CREATURES.heavyWalrus = forge(65, 45, [
+  { p: [[15, 18], [0, 29], [3, 37], [18, 31]], t: 1 },
+  { e: [32.5, 17, 23, 17], t: 2 }, { e: [32.5, 14, 15, 11], t: 3 },
+  { r: [20, 8, 25, 1], t: 1, bev: false }, { r: [17, 12, 31, 1], t: 1, bev: false },
+  { e: [32.5, 25, 13, 11], t: 3 },
+  { r: [24, 20, 4, 3], t: 1, bev: false }, { r: [25, 21, 2, 2], t: 6, bev: false },
+  { p: [[22, 31], [29, 31], [27, 45], [24, 45]], t: 4 },
+  { e: [28, 29, 6, 4.5], t: 4 }, { r: [30, 25, 5, 2], t: 1, bev: false },
+  { r: [24, 28, 1, 1], t: 1, bev: false }, { r: [26, 30, 1, 1], t: 1, bev: false }, { r: [28, 28, 1, 1], t: 1, bev: false },
+]);
+CREATURES.jellyfish = mirror([
+  '....00000', '..0033333', '.02334444', '023344433', '022333333', '022662222', '012222222', '001212121', '.02.02.02', '.02.02.02', '..02.0202', '..02.01.0', '.02..01.0', '.01.01..0', '..0..0...']);
+CREATURES.snowOwl = forge(29, 19, [
+  { p: [[11, 5], [4, 1], [0, 7], [1, 13], [5, 10], [8, 13], [12, 12]], t: 3 }, { p: [[10, 6], [5, 3], [3, 8], [9, 9]], t: 4 },
+  { r: [3, 9, 1, 2], t: 1, bev: false }, { r: [6, 8, 1, 2], t: 1, bev: false },
+  { e: [14.5, 9, 5, 7], t: 3 }, { e: [14.5, 13, 5, 4.5], t: 4 },
+  { r: [11, 12, 2, 2], t: 6, bev: false }, { r: [14, 14, 1, 3], t: 1, bev: false },
+]);
+CREATURES.greatWhite = forge(51, 57, [
+  { p: [[26.5, 8], [11, 0], [17, 8], [26.5, 14]], t: 1 },
+  { p: [[16, 26], [0, 41], [3, 45], [16, 38]], t: 1 },
+  { e: [25.5, 32, 12, 25], t: 2 }, { e: [25.5, 29, 6.5, 18], t: 3 },
+  { p: [[26.5, 15], [23, 28], [26.5, 33]], t: 1, bev: false },
+  { r: [15, 36, 4, 1], t: 1, bev: false }, { r: [15, 38, 4, 1], t: 1, bev: false }, { r: [15, 40, 4, 1], t: 1, bev: false },
+  { r: [16, 44, 2, 2], t: 6, bev: false }, { r: [19, 50, 13, 3], t: 1, bev: false },
+  { r: [20, 50, 1, 2], t: 4, bev: false }, { r: [22, 50, 1, 2], t: 4, bev: false }, { r: [24, 50, 1, 2], t: 4, bev: false },
+]);
+/* long hair, a hollow face with its mouth open, reaching hands and a torn gown */
+CREATURES.banshee = forge(49, 47, [
+  { p: [[17, 4], [8, 14], [4, 34], [11, 27], [15, 32]], t: 1 }, { e: [24.5, 12, 11, 12], t: 1 },
+  { p: [[18, 20], [2, 14], [0, 19], [14, 29]], t: 3 }, { p: [[18, 18], [5, 41], [12, 37], [15, 46], [19, 39], [25.5, 47], [25.5, 18]], t: 2 },
+  { p: [[21, 20], [15, 36], [25.5, 40], [25.5, 20]], t: 3 },
+  { e: [24.5, 12, 7, 9.5], t: 4 }, { r: [20, 8, 3, 4], t: 1, bev: false }, { r: [21, 9, 1, 2], t: 6, bev: false }, { e: [24.5, 17, 2.6, 4], t: 1, bev: false },
+]);
+/* horns, a dark face in white fur, and fists as big as its head */
+CREATURES.yeti = forge(67, 49, [
+  { e: [10, 22, 10, 14], t: 3 }, { e: [9, 38, 9, 9], t: 4 }, { r: [5, 43, 2, 3], t: 1, bev: false }, { r: [9, 44, 2, 3], t: 1, bev: false },
+  { e: [33.5, 25, 22, 21], t: 3 }, { e: [33.5, 31, 13, 13], t: 4 },
+  { p: [[25, 8], [17, 0], [18, 10], [23, 14]], t: 2 },
+  { e: [33.5, 13, 12, 11], t: 4 }, { e: [33.5, 16, 8, 7], t: 1 },
+  { r: [28, 12, 4, 3], t: 6, bev: false }, { r: [28, 19, 11, 2], t: 4, bev: false }, { r: [30, 19, 1, 2], t: 1, bev: false }, { r: [33, 19, 1, 2], t: 1, bev: false },
+  { r: [16, 24, 2, 4], t: 2, bev: false }, { r: [20, 32, 2, 4], t: 2, bev: false }, { r: [26, 40, 2, 3], t: 2, bev: false },
+]);
+/* a swollen mantle, two great eyes, a beak, and the roots of its arms */
+CREATURES.kraken = forge(81, 51, [
+  { p: [[12, 24], [0, 40], [5, 45], [18, 33]], t: 1 }, { p: [[20, 32], [13, 51], [21, 50], [28, 36]], t: 2 }, { p: [[30, 34], [28, 50], [35, 49], [38, 36]], t: 1 },
+  { e: [40.5, 17, 30, 17], t: 2 }, { e: [40.5, 12, 20, 11], t: 3 },
+  { e: [30, 7, 2.5, 2], t: 1, bev: false }, { e: [37, 4, 1.6, 1.4], t: 1, bev: false }, { e: [24, 12, 2, 1.6], t: 1, bev: false },
+  { e: [24, 24, 8, 7], t: 4 }, { e: [24, 25, 5, 5], t: 6, bev: false }, { r: [23, 21, 2, 8], t: 1, bev: false },
+  { p: [[35, 31], [41.5, 43], [41.5, 30]], t: 5, bev: false },
+]);
+CREATURES.krakenArm = forge(19, 33, [
+  { p: [[10.5, 0], [7, 4], [6, 14], [4, 24], [2, 33], [10.5, 33]], t: 2 }, { p: [[10.5, 3], [8, 12], [7, 33], [10.5, 33]], t: 3 },
+  { r: [8, 9, 3, 2], t: 4, bev: false }, { r: [8, 14, 3, 2], t: 4, bev: false }, { r: [7, 19, 5, 3], t: 4, bev: false }, { r: [7, 25, 5, 3], t: 4, bev: false },
+]);
 /* the enemy drawings Setup offers. A set lists only what it redraws; everything else falls back to SPR. */
 const ENEMY_ART = [{ id: 'ships', name: 'SHIPS', spr: {} }, { id: 'creatures', name: 'CREATURES', spr: CREATURES }];
 let enemyArt = 'ships'; // the set on screen now; main.js sets it along with the rest of the look
 function setEnemyArt(id) { enemyArt = id; }
 /* which palette material each sprite is painted with (defaults to its own name) */
-const SPRMAT = { dartwing: 'goblin', squid: 'ogre', scorpion: 'sentry', missile: 'player', novap: 'nova', goblinChief: 'orc', hillOgre: 'ogre', lizardKing: 'sentry', darkPrince: 'ogre', fallenAngel: 'orc', cyclops: 'orc' };
+const SPRMAT = { dartwing: 'goblin', squid: 'ogre', scorpion: 'sentry', missile: 'player', novap: 'nova', goblinChief: 'orc', hillOgre: 'ogre', lizardKing: 'sentry', darkPrince: 'ogre', fallenAngel: 'orc', cyclops: 'orc',
+  hammerhead: 'sentry', heavyWalrus: 'orc', jellyfish: 'ogre', snowOwl: 'sentry', greatWhite: 'sentry', banshee: 'ogre', yeti: 'sentry',
+  kraken: 'ogre', krakenArm: 'ogre', armSeg: 'ogre', boulder: 'sentry', fin: 'sentry', beetle: 'orc', stoneSphinx: 'sentry', wisp: 'goblin', spike: 'ogre', manticore: 'ogre', falcon: 'sentry', medusa: 'ogre', phoenix: 'goblin', ashes: 'goblin', glassWizard: 'orc', decoy: 'orc' };
 
 /* ---------- palettes. Each material is a full ramp [outline, dark, mid, light, highlight, accent, glow].
    beam is a boss's eye beam: [core, body, edge]. No detail style repaints it, so it stays red even in 1-bit. ---------- */
-/* Pickups keep one colour in every look, so they always read the same at a glance: a credit chip is gold, a repair cell is green.
+/* Pickups keep one colour in every look, so they always read the same at a glance: a credit chip is gold, a repair cell is green, a Core Shard is violet.
    No palette sets them and no detail style recolours them, the black-and-white and all-green looks included. */
-const PICKUP = { coin: '#ffc820', cell: '#34e062' };
+const PICKUP = { coin: '#ffc820', cell: '#34e062', shard: '#b98cff' };
 const G0 = '#0f2a14', G1 = '#2f5c33', G2 = '#84a62c', G3 = '#c6d75a';
 const MK = '#0a0a0d', MW = '#f1ecdf';
 const PALETTES = [
@@ -253,6 +439,105 @@ const PALETTES = [
     hud: { fg: '#e8f0ff', sh: '#080c20', dim: '#5a6a94', lab: '#a8c0e0', bar: '#40e8a0', warn: '#f85030' },
     ui: { bg: '#080c20', panel: '#10183c', line: '#3a4a78', fg: '#e8f0ff', dim: '#7c92c0', hi: '#40e8a0', warn: '#f85030', sel: '#2050a0', selfg: '#ffffff' },
     sw: ['#10205c', '#2050a0', '#2a7a4c', '#566078', '#3a4a78', '#6c86b8', '#a8c0e0', '#f0f8ff', '#c84028', '#f8a020', '#8c8c30', '#7040a0', '#40e8f8'] },
+
+  /* Chapter Two: some sun is back, so this is the first daylight look. The ice is kept mid-toned to leave room for white-hot shots on top of it. */
+  { id: 'frost', name: 'FROST',
+    ink: '#08121c', duo: ['#0c2a48', '#e4f4ff'], shade: '#06182a',
+    ter: [{ a: '#0c2a48', b: '#123a5e', hi: '#123a5e' }, { a: '#2c5f86', b: '#235276', hi: '#5a94b8', line: '#1c5a94' }, { a: '#7ba4c4', b: '#8ab0cd', hi: '#d4ecf8', line: '#2f9ad0' }, { a: '#a3c2d8', b: '#b2cfe2', hi: '#ffffff', line: '#3cc8e8' }],
+    mats: {
+      player: ['#0a1018', '#2c3648', '#50607a', '#8c9cb4', '#f0f6ff', '#ff7a1a', '#ffb040'],
+      goblin: ['#1c0810', '#7a1830', '#b82c40', '#e85c58', '#ffc0a8', '#ffe060', '#ffe060'],
+      orc: ['#140c08', '#4c3020', '#7c5234', '#b07c50', '#ecc898', '#ff4040', '#ffa040'],
+      ogre: ['#0c0a20', '#2a2c70', '#4450a8', '#7c8ce0', '#d0d8ff', '#40f0d0', '#ff5070'],
+      sentry: ['#0c1014', '#36424e', '#566674', '#8494a2', '#d0dce4', '#ff3c3c', '#ff3c3c'] },
+    pad: ['#1c2834', '#3c5064'], shot: ['#ffffff', '#0a3cff'], eshot: ['#ff5068', '#700824'], beam: ['#fff0f0', '#ff3050', '#801028'],
+    boom: ['#ffffff', '#ffe080', '#ff7a30', '#a02840', '#402040'], smoke: '#e0ecf4', flash: '#ffffff',
+    hud: { fg: '#ffffff', sh: '#081828', dim: '#3c5a78', lab: '#e0f0fc', bar: '#30f0b0', warn: '#ff4a50' },
+    ui: { bg: '#081828', panel: '#0e2a44', line: '#3f7aa4', fg: '#eef8ff', dim: '#86aecb', hi: '#ffc850', warn: '#ff6a6a', sel: '#2a76b0', selfg: '#ffffff' },
+    sw: ['#0c2a48', '#2c5f86', '#7ba4c4', '#a3c2d8', '#e4f4ff', '#50607a', '#f0f6ff', '#ff7a1a', '#b82c40', '#b07c50', '#4450a8', '#ffc850'] },
+
+  /* Chapter Three: half the sun is back. The ground is the brightest yet, pale sand and turquoise glass, so that every shadow on it reads at a glance:
+     a mirage is told from the real thing by having none. Enemy fire is a dark-cored pink, which no part of the ground comes near. */
+  { id: 'glass', name: 'GLASS',
+    ink: '#1a0c16', duo: ['#2a1030', '#ffe9c4'], shade: '#3a1430',
+    ter: [{ a: '#1fa3a8', b: '#2bb6ba', hi: '#7af0e8', line: '#00f0ff' }, { a: '#63cfc4', b: '#74d8cc', hi: '#c8fff4', line: '#00f0ff' }, { a: '#e2c08a', b: '#e9cc98', hi: '#fff0c8', line: '#ff2bd6' }, { a: '#c99a62', b: '#d4a870', hi: '#ffe2ac', line: '#ff2bd6' }],
+    mats: {
+      player: ['#14101c', '#3a3050', '#62587c', '#a49cc0', '#ffffff', '#ff7a1a', '#ffb040'],
+      goblin: ['#200818', '#7a0f4c', '#c2187a', '#f0409c', '#ffb4dc', '#fff06a', '#fff06a'],
+      orc: ['#0c1420', '#0e3a5c', '#16628e', '#2a94c4', '#a8e4ff', '#ff4040', '#ffa040'],
+      ogre: ['#160a24', '#3c1a6c', '#6430a8', '#9858e0', '#dcc0ff', '#40f0d0', '#ff5070'],
+      sentry: ['#120e0c', '#40342c', '#6a5848', '#9c8870', '#e0d4bc', '#ff3c3c', '#ff3c3c'] },
+    pad: ['#5a4630', '#8a6c48'], shot: ['#ffffff', '#1a2cff'], eshot: ['#ff2a6a', '#5a0030'], beam: ['#fff0f0', '#ff3050', '#801028'],
+    boom: ['#ffffff', '#fff06a', '#ff7a30', '#c2187a', '#40103a'], smoke: '#fff6e0', flash: '#ffffff',
+    hud: { fg: '#ffffff', sh: '#2a1030', dim: '#8a6c58', lab: '#fff0d8', bar: '#30f0b0', warn: '#ff2a6a' },
+    ui: { bg: '#1a0c1e', panel: '#2a1232', line: '#c2187a', fg: '#fff0e0', dim: '#c09ab0', hi: '#3ef0e0', warn: '#ff5a7a', sel: '#c2187a', selfg: '#ffffff' },
+    sw: ['#1fa3a8', '#63cfc4', '#e2c08a', '#c99a62', '#ffe9c4', '#62587c', '#ffffff', '#ff7a1a', '#c2187a', '#16628e', '#6430a8', '#3ef0e0'] },
+
+  /* The rest of Chapter Three: one for each of its other missions. All four keep the ground light enough for a shadow to read on every part of it, since the chapter
+     turns on shadows, and each keeps enemy fire in a colour its ground comes nowhere near.
+     EMBER, for Heat Sink: the glass holds the heat, so the whole ground is warm and everything that can hurt is cool. Enemy fire and every warning are cyan. */
+  { id: 'ember', name: 'EMBER',
+    ink: '#1c0808', duo: ['#2a0c10', '#ffe8b0'], shade: '#4a0c1c',
+    ter: [{ a: '#b8361e', b: '#c8442a', hi: '#ff8a4a', line: '#ffe14a' }, { a: '#dc6030', b: '#e86e3c', hi: '#ffb070', line: '#ffe14a' }, { a: '#f2b452', b: '#f6c062', hi: '#fff0b0', line: '#00e8ff' }, { a: '#de8c3a', b: '#e69a48', hi: '#ffd890', line: '#00e8ff' }],
+    mats: {
+      player: ['#10101c', '#343450', '#5c5c80', '#9c9cc4', '#ffffff', '#00c8ff', '#7af0ff'],
+      goblin: ['#14061e', '#4a1470', '#7a24b0', '#a84ce0', '#e0b0ff', '#ffffff', '#ffffff'],
+      orc: ['#060c20', '#12306c', '#1c4ea8', '#3a7ae0', '#b0d4ff', '#ffffff', '#7af0ff'],
+      ogre: ['#04140e', '#0c4a3a', '#147a5c', '#2ab088', '#a8f0d4', '#ffffff', '#fff06a'],
+      sentry: ['#0c0c10', '#30303a', '#50505c', '#7c7c8a', '#d0d0dc', '#00e8ff', '#00e8ff'] },
+    pad: ['#5a2414', '#8a3c20'], shot: ['#ffffff', '#6a1cc8'], eshot: ['#5af4ff', '#0a2a6a'], beam: ['#ffffff', '#3af2ff', '#0a5a8a'],
+    boom: ['#ffffff', '#d8ffff', '#6ae0ff', '#7a24b0', '#2a0a40'], smoke: '#fff0d0', flash: '#ffffff',
+    hud: { fg: '#ffffff', sh: '#3a0c10', dim: '#a04a2a', lab: '#ffe8c0', bar: '#fff06a', warn: '#00e8ff' },
+    ui: { bg: '#1c0a0c', panel: '#2e1012', line: '#e0562a', fg: '#fff0e0', dim: '#c89a80', hi: '#ffe14a', warn: '#ff8a6a', sel: '#e0562a', selfg: '#ffffff' },
+    sw: ['#b8361e', '#dc6030', '#f2b452', '#de8c3a', '#ffe8b0', '#5c5c80', '#ffffff', '#7a24b0', '#1c4ea8', '#147a5c', '#5af4ff', '#ffe14a'] },
+
+  /* SUNSET, for Lens Flare: late light. Its ground is the darkest of the chapter, rose sand and violet glass, so that a white glare is blinding against it. */
+  { id: 'sunset', name: 'SUNSET',
+    ink: '#140a1c', duo: ['#1c0a2a', '#ffe6d8'], shade: '#1a0830',
+    ter: [{ a: '#3c3a94', b: '#4846a6', hi: '#8c8af0', line: '#00f0ff' }, { a: '#6c62b8', b: '#786ec4', hi: '#b8b2ff', line: '#00f0ff' }, { a: '#cc868c', b: '#d49298', hi: '#ffc8c4', line: '#fff06a' }, { a: '#aa6470', b: '#b6707c', hi: '#f0a8ac', line: '#fff06a' }],
+    mats: {
+      player: ['#0c0c18', '#30304c', '#58587c', '#9898c0', '#ffffff', '#ff7a1a', '#ffb040'],
+      goblin: ['#101a04', '#466810', '#74a41a', '#aedc36', '#e6ffa0', '#ffffff', '#ffffff'],
+      orc: ['#1c0c04', '#7a3a0c', '#b85a14', '#f0862a', '#ffd0a0', '#ffffff', '#fff06a'],
+      ogre: ['#101018', '#56566a', '#8a8a9e', '#c2c2d2', '#ffffff', '#ff4060', '#ff4060'],
+      sentry: ['#04100e', '#103a34', '#1a5a50', '#2a8474', '#a0e8d8', '#fff06a', '#fff06a'] },
+    pad: ['#3a2038', '#5c3450'], shot: ['#ffffff', '#00c8ff'], eshot: ['#fff06a', '#4a3000'], beam: ['#ffffff', '#fff06a', '#8a6a00'],
+    boom: ['#ffffff', '#fff06a', '#ff8a30', '#c2385a', '#3a1040'], smoke: '#ffe6d8', flash: '#ffffff',
+    hud: { fg: '#ffffff', sh: '#1c0a2a', dim: '#5a4a80', lab: '#ffe0d8', bar: '#30f0b0', warn: '#fff06a' },
+    ui: { bg: '#140a20', panel: '#22123a', line: '#cc6a8a', fg: '#fff0ec', dim: '#b89ac0', hi: '#fff06a', warn: '#ff7a8a', sel: '#b0507a', selfg: '#ffffff' },
+    sw: ['#3c3a94', '#6c62b8', '#cc868c', '#aa6470', '#ffe6d8', '#58587c', '#ffffff', '#aedc36', '#f0862a', '#c2c2d2', '#2a8474', '#fff06a'] },
+
+  /* ASH, for From the Ashes: a burnt plain. The ground is grey, so everything that burns stands out on it, and the ship is the one cool thing in the sky. */
+  { id: 'ash', name: 'ASH',
+    ink: '#120c0a', duo: ['#1a100c', '#f4ece0'], shade: '#1a0c08',
+    ter: [{ a: '#56525e', b: '#625e6a', hi: '#9a94a6', line: '#ff5a1f' }, { a: '#7a7682', b: '#86828e', hi: '#beb8c8', line: '#ff5a1f' }, { a: '#c6beb2', b: '#d0c8bc', hi: '#f6eee2', line: '#ff8a2b' }, { a: '#a2988a', b: '#aea496', hi: '#e0d6c8', line: '#ff8a2b' }],
+    mats: {
+      player: ['#0c1018', '#28384e', '#48627e', '#84a2c0', '#ffffff', '#00c8ff', '#7af0ff'],
+      goblin: ['#200804', '#8a1c0c', '#d43a14', '#ff6a2a', '#ffc08a', '#fff06a', '#fff06a'],
+      orc: ['#1c0410', '#6c0c34', '#a8184c', '#e03a6c', '#ffb0c4', '#fff06a', '#ffa040'],
+      ogre: ['#1a1204', '#6a4a0c', '#a87814', '#e0aa2a', '#fff0a0', '#ff4040', '#ff4040'],
+      sentry: ['#0c0c0c', '#2c2a2a', '#4a4644', '#6e6a66', '#c8c2bc', '#ff5a1f', '#ff5a1f'] },
+    pad: ['#2c2826', '#4a4440'], shot: ['#ffffff', '#1a8aff'], eshot: ['#ff4a1a', '#4a0600'], beam: ['#fff0c0', '#ff5a1f', '#8a1c0c'],
+    boom: ['#ffffff', '#fff06a', '#ff7a30', '#c2180a', '#3a0a08'], smoke: '#e8e0d4', flash: '#ffffff',
+    hud: { fg: '#ffffff', sh: '#1a100c', dim: '#5a5450', lab: '#f0e6d8', bar: '#30f0b0', warn: '#ff3a1a' },
+    ui: { bg: '#120e0c', panel: '#221a16', line: '#8a7a6c', fg: '#f4ece0', dim: '#a89a8c', hi: '#ff8a2b', warn: '#ff5a3a', sel: '#c2380a', selfg: '#ffffff' },
+    sw: ['#56525e', '#7a7682', '#c6beb2', '#a2988a', '#f4ece0', '#48627e', '#ffffff', '#d43a14', '#a8184c', '#e0aa2a', '#ff4a1a', '#ff8a2b'] },
+
+  /* PRISM, for Prism Break: the glass at the tether, pale lilac over violet. The Glass Wizard is the colour of the glass turned cold. */
+  { id: 'prism', name: 'PRISM',
+    ink: '#140a24', duo: ['#1c0a3a', '#f4ecff'], shade: '#1c0a3a',
+    ter: [{ a: '#7a5ed8', b: '#866ae2', hi: '#c0acff', line: '#00f0ff' }, { a: '#a890f0', b: '#b29cf6', hi: '#e4d8ff', line: '#ff2bd6' }, { a: '#eadff8', b: '#f1e8fc', hi: '#ffffff', line: '#3ef0e0' }, { a: '#d2b8ee', b: '#dbc4f3', hi: '#fff4ff', line: '#ffe14a' }],
+    mats: {
+      player: ['#0c0c18', '#2c2c48', '#54547a', '#9494be', '#ffffff', '#ff7a1a', '#ffb040'],
+      goblin: ['#201004', '#8a4a0c', '#d07a14', '#ffa62a', '#ffe0a0', '#ffffff', '#ffffff'],
+      orc: ['#04141c', '#0c4a5c', '#147a8e', '#2ab4c4', '#b0f4ff', '#ff2bd6', '#fff06a'],
+      ogre: ['#04140a', '#0c4a24', '#147a3a', '#2ab45a', '#b0f4c4', '#ffffff', '#ff5070'],
+      sentry: ['#100818', '#34204a', '#523470', '#7a54a0', '#d4c0f0', '#ff2a4a', '#ff2a4a'] },
+    pad: ['#3a2460', '#5a3c8a'], shot: ['#ffffff', '#1a2cff'], eshot: ['#ff3a2a', '#4a0010'], beam: ['#fff0f0', '#ff3050', '#801028'],
+    boom: ['#ffffff', '#fff06a', '#ff7a30', '#c2187a', '#3a1060'], smoke: '#f4ecff', flash: '#ffffff',
+    hud: { fg: '#ffffff', sh: '#1c0a3a', dim: '#6a52a8', lab: '#f0e4ff', bar: '#30f0b0', warn: '#ff2a4a' },
+    ui: { bg: '#120a22', panel: '#201238', line: '#8a5ee0', fg: '#f4ecff', dim: '#a894d0', hi: '#3ef0e0', warn: '#ff5a7a', sel: '#7a4ee0', selfg: '#ffffff' },
+    sw: ['#7a5ed8', '#a890f0', '#eadff8', '#d2b8ee', '#f4ecff', '#54547a', '#ffffff', '#ffa62a', '#2ab4c4', '#2ab45a', '#7a54a0', '#ff3a2a'] },
 
   { id: 'neon', name: 'NEON',
     ink: '#05020c', duo: ['#05020c', '#00f0ff'], shade: '#000000',
@@ -330,8 +615,8 @@ const DETAILS = [
         tiles: [{ a: K, b: W, p: 'sparse' }, { a: K, b: W, p: 'dots' }, { a: K, b: W, p: 'dots2' }, { a: K, b: W, p: 'hatch' }],
         edges: [null, null, { t: W, b: W, s: W }, { t: W, b: W, s: W }],
         mats: mapMats(P, (r, k) => k === 'player' ? [K, [W, K], W, W, W, K, W] : k === 'sentry' ? [K, K, [W, K], W, W, K, K]
-          : (k === 'coin' || k === 'cell') ? [K, r[3], r[3], r[3], r[3], K, r[3]] : k === 'nova' ? [K, W, W, W, W, K, W] : [K, K, [W, K], W, W, K, W]),
-        pad: [W, K], shot: [W, W], eshot: [K, W], boom: [W, W, [W, K], K], smoke: W, flash: K, shadow: null,
+          : (k === 'coin' || k === 'cell' || k === 'shard') ? [K, r[3], r[3], r[3], r[3], K, r[3]] : k === 'nova' ? [K, W, W, W, W, K, W] : [K, K, [W, K], W, W, K, W]),
+        pad: [W, K], shot: [W, W], eshot: [K, W], boom: [W, W, [W, K], K], smoke: W, flash: K, shadow: null, glare: W,
         hud: { fg: W, sh: K, dim: K, lab: W, bar: W, warn: W },
         ui: { bg: K, panel: K, line: W, fg: W, dim: W, hi: W, warn: W, sel: W, selfg: K } };
     } },
@@ -359,8 +644,8 @@ function theme(d, p) {
   const id = d + '-' + p; let T = themeCache.get(id); if (T) return T;
   const D = byId(DETAILS, d), P0 = byId(PALETTES, p);
   const ramp = c => P0.strict ? [P0.ink, P0.ink, c, c, c, c, c] : [P0.ink, mix(c, P0.ink, 0.55), mix(c, P0.ink, 0.25), c, mix(c, '#ffffff', 0.55), '#ffffff', c];
-  const P = Object.assign({}, P0, { mats: Object.assign({}, P0.mats, { coin: ramp(PICKUP.coin), cell: ramp(PICKUP.cell), nova: ramp(P0.strict ? P0.duo[1] : P0.hud.warn) }) });
-  T = Object.assign({ id, d, p, dname: D.name, pname: P.name, fx: D.fx, bloom: !!D.bloom, sw: P.sw,
+  const P = Object.assign({}, P0, { mats: Object.assign({}, P0.mats, { coin: ramp(PICKUP.coin), cell: ramp(PICKUP.cell), shard: ramp(PICKUP.shard), nova: ramp(P0.strict ? P0.duo[1] : P0.hud.warn) }) });
+  T = Object.assign({ id, d, p, dname: D.name, pname: P.name, fx: D.fx, bloom: !!D.bloom, sw: P.sw, duo: P.duo, glare: P.strict ? P.duo[1] : '#ffffff', // duo: the palette's darkest and lightest. glare: the light of a glare, which things in it stand against as duo[0]
     pad: P.pad, shot: P.shot, eshot: P.eshot, beam: P.beam, boom: P.boom, smoke: P.smoke, flash: P.flash, shadow: null, hud: P.hud, ui: P.ui }, D.make(P));
   themeCache.set(id, T); return T;
 }
@@ -432,11 +717,11 @@ function bakeCloud(w, h, color, seed) {
 const artCache = new Map();
 function getArt(T, set = enemyArt) {
   const id = T.id + '/' + set, redrawn = byId(ENEMY_ART, set).spr; let A = artCache.get(id); if (A) return A;
-  A = { spr: {}, flash: {}, shadow: {}, clouds: [] };
+  A = { spr: {}, flash: {}, dark: {}, shadow: {}, clouds: [] }; // dark: each sprite as a flat dark shape, which is how it shows against a glare
   for (const k in SPR) {
     const rows = redrawn[k] || SPR[k];
     A.spr[k] = bakeSprite(rows, T.mats[SPRMAT[k] || k] || T.mats.player);
-    A.flash[k] = bakeFlat(rows, T.flash);
+    A.flash[k] = bakeFlat(rows, T.flash); A.dark[k] = bakeFlat(rows, T.duo[0]);
     if (T.shadow) A.shadow[k] = bakeFlat(rows, T.shadow.c, T.shadow.dither, T.shadow.alpha);
   }
   A.tiles = T.tiles.map(d => [bakeTile(d, 0), bakeTile(d, 1)]);

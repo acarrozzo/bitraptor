@@ -4,8 +4,8 @@
 const Synth = (() => {
 /* The take of each sound the game plays, by its name in METAL below. The sound lab marks these, and its picks are written the same way. */
 const PICKS = {
-  shot: 'OFF', missile: 'WHOOSH', nova: 'SHOCKWAVE', hit: 'CLANG', boom: 'GATED SNARE', bigboom: 'BASS DROP', hurt: 'STUTTER', charge: 'RISER', beam: 'OPEN STRING',
-  coin: 'FIFTH UP', cell: 'MINOR RISE', warn: 'SIREN', clear: 'ANTHEM', lost: 'DIVE BOMB', ui: 'TICK', ok: 'CHIP UP', no: 'BUZZ', buy: 'BOLT ON',
+  shot: 'OFF', missile: 'FLARE', nova: 'SHOCKWAVE', hit: 'HAT', boom: 'GATED SNARE', bigboom: 'BASS DROP', hurt: 'STUTTER', charge: 'RISER', beam: 'OPEN STRING',
+  coin: 'FIFTH UP', cell: 'MINOR RISE', warn: 'SIREN', clear: 'ANTHEM', lost: 'DIVE BOMB', ui: 'TICK', ok: 'CHIP UP', no: 'BUZZ', buy: 'BOLT ON', ice: 'SPLINTER', gust: 'HOWL', zap: 'ARC', pop: 'SHIMMER',
 };
 
 /* ---------- the metal set. Produced sounds rather than bare waves: each is stacked like a drum hit (click, body, low end, tail),
@@ -34,6 +34,11 @@ const METAL = {
   missile: {
     'PICK SLIDE': [chug([0, 19], 0.2, 0.17, { sus: 0.6, cab: [110, [2200, 6000]] }), { w: 'wn', bp: [700, 5200], q: 1.4, d: 0.2, sus: 0.4, v: 0.42, wide: 1, send: 0.25 }, kick(0.36, 28, 0.11), crack(0.2)],
     WHOOSH: [{ w: 'wn', bp: [500, 4200], q: 1.1, d: 0.24, sus: 0.3, dist: 0.1, v: 0.42, wide: 1, send: 0.3 }, kick(0.42, 31, 0.13), { w: 'p12', n: [24, 43], d: 0.15, sus: 0.2, v: 0.09, wide: 10 }],
+    /* the lighter takes have no kick under them: a launch every three quarters of a second should not sound like a second drummer */
+    FLARE: [{ w: 'wn', bp: [1800, 6500], q: 1.4, a: 0.004, d: 0.13, sus: 0.08, v: 0.34, wide: 1, send: 0.15 }, { w: 'tri', n: [43, 55], d: 0.09, sus: 0.1, v: 0.1 }],
+    CHIRP: [{ w: 'p25', n: [36, 48], gl: 0.06, d: 0.08, sus: 0.1, v: 0.12, wide: 6 }, crack(0.12, { hp: 5000, d: 0.006 })],
+    'TWIN TICK': [[0, 55, -0.7], [0.045, 58, 0.7]].flatMap(([t, n, pan]) => [{ w: 'tri', n, t, d: 0.03, sus: 0.05, v: 0.16, pan }, { w: 'wn', hp: 5000, t, d: 0.012, sus: 0.1, v: 0.14, pan }]),
+    OFF: [],
   },
   nova: {
     'THE DROP': [{ w: 'wn', bp: [500, 8000], q: 1.2, d: 0.2, rise: 1, v: 0.5, wide: 1 }, { w: 'p25', n: [24, 60], d: 0.2, rise: 1, v: 0.16, wide: 10 },
@@ -45,6 +50,20 @@ const METAL = {
     CLICK: [crack(0.36, { hp: 2800, d: 0.011 }), { w: 'fm', n: 43, r: 2.76, i: [3, 0], d: 0.035, v: 0.13 }, kick(0.2, 38, 0.04)],
     CLANG: [{ w: 'fm', n: 36, r: 3.53, i: [5, 1], d: 0.075, v: 0.16, sus: 0.02 }, crack(0.18, { hp: 4500, d: 0.007 })],
     'MUTED CHIP': [{ w: 'p12', n: [43, 36], gl: 0.015, d: 0.028, v: 0.15, sus: 0.05 }, { w: 'wn', bp: 2600, q: 1.5, d: 0.018, v: 0.3 }],
+    /* steady fire lands a hit on every sixteenth, so these sit where a hi-hat would: high, short and soft */
+    HAT: [{ w: 'wn', hp: 6000, lp: 12000, a: 0.001, d: 0.035, sus: 0.04, v: 0.3, wide: 1 }, { w: 'wn', bp: 9000, q: 2, d: 0.02, sus: 0.1, v: 0.14 }],
+    'CHIP HAT': [{ w: 'nm', f: 12000, hp: 5000, d: 0.03, sus: 0.05, v: 0.16 }, { w: 'wn', hp: 6000, d: 0.012, sus: 0.1, v: 0.14, wide: 1 }],
+    PING: [{ w: 'tri', n: [62, 60], gl: 0.008, d: 0.045, sus: 0.03, v: 0.16 }, { w: 'wn', hp: 6500, d: 0.014, sus: 0.1, v: 0.16, wide: 1 }],
+    'SOFT BELL': [{ w: 'fm', n: 48, r: 2, i: [1.2, 0], d: 0.06, sus: 0.02, v: 0.15 }, { w: 'wn', hp: 5000, d: 0.006, sus: 0.1, v: 0.1 }],
+    /* more to choose between: two of noise, then pitched ones from mellow to bright */
+    TICK: [{ w: 'wn', hp: 4000, d: 0.008, sus: 0.1, v: 0.4, wide: 1 }],
+    SHAKER: [{ w: 'wn', bp: 7000, q: 1.2, a: 0.006, d: 0.05, sus: 0.05, v: 0.4, wide: 1 }],
+    WOOD: [{ w: 'sin', n: [50, 48], gl: 0.006, d: 0.035, sus: 0.02, v: 0.2 }, { w: 'wn', hp: 3000, d: 0.004, sus: 0.1, v: 0.1 }],
+    RIM: [{ w: 'tri', n: 53, d: 0.02, sus: 0.03, v: 0.2 }, { w: 'wn', bp: 3200, q: 1.2, d: 0.01, sus: 0.1, v: 0.22 }],
+    DINK: [{ w: 'fm', n: 55, r: 1.41, i: [2, 0], d: 0.035, sus: 0.02, v: 0.14 }, { w: 'wn', hp: 5000, d: 0.005, sus: 0.1, v: 0.1 }],
+    GLASS: [{ w: 'sin', n: 60, d: 0.05, sus: 0.02, v: 0.12 }, { w: 'sin', n: 67, d: 0.035, sus: 0.02, v: 0.08 }, { w: 'wn', hp: 7000, d: 0.006, sus: 0.1, v: 0.1 }],
+    'CHIP TICK': [{ w: 'p25', n: [60, 55], gl: 0.012, d: 0.018, sus: 0.05, v: 0.13 }],
+    ZIP: [{ w: 'tri', n: [74, 50], gl: 0.022, d: 0.03, sus: 0.03, v: 0.16 }, { w: 'wn', hp: 6000, d: 0.01, sus: 0.1, v: 0.12, wide: 1 }],
   },
   boom: {
     'GATED SNARE': [crack(0.45, { d: 0.014 }), snare(0.42, 0.15), { w: 'tri', n: [31, 19], gl: 0.02, d: 0.1, sus: 0.08, v: 0.26 }, kick(0.62, 34, 0.2), { w: 'n', f: [9000, 900], d: 0.14, sus: 0.1, v: 0.08 }],
@@ -81,6 +100,21 @@ const METAL = {
       .concat([0, 8, 16].flatMap(t => [{ w: 'p25', n: 36, s: 1, t, d: 3.6, hold: 0.9, sus: 0.7, v: 0.14, wide: 8 }, { w: 'p25', n: 37, s: 1, t: t + 4, d: 3.6, hold: 0.9, sus: 0.7, v: 0.14, wide: 8 }])),
     SIREN: [0, 8, 16].flatMap(t => [{ w: 'saw', ch: [0, 1], n: [24, 31], gl: 0.3, s: 1, t, d: 6, hold: 0.8, sus: 0.5, dist: 0.4, cab: [200, 4500], wide: 12, v: 0.22 }, kick(0.6, 31, 3, { s: 1, t }), crack(0.4, { s: 1, t, d: 0.15 })]),
   },
+  ice: {
+    SPLINTER: [crack(0.5, { hp: 1800, d: 0.02 }), { w: 'fm', n: [48, 33], gl: 0.05, r: 3.53, i: [6, 1], d: 0.1, sus: 0.04, v: 0.16 }, kick(0.3, 28, 0.1), crack(0.4, { t: 0.09, hp: 2800, d: 0.014 }), crack(0.45, { t: 0.2, hp: 2200, d: 0.02 }),
+      { w: 'fm', n: [43, 26], gl: 0.12, t: 0.2, r: 2.76, i: [5, 1], d: 0.22, sus: 0.04, v: 0.15, wide: 12 }, { w: 'wn', bp: [3600, 700], q: 2, t: 0.2, d: 0.3, sus: 0.06, v: 0.3, wide: 1, send: 0.3 }],
+  },
+  gust: {
+    HOWL: [{ w: 'wn', bp: [420, 1500], q: 2.6, d: 0.8, rise: 1, v: 0.5, wide: 1 }, { w: 'wn', bp: [1500, 380], q: 2.6, t: 0.8, d: 1.1, sus: 0.05, v: 0.5, wide: 1 },
+      { w: 'saw', ch: [0, 1], n: [43, 50], gl: 0.6, d: 0.9, rise: 1, dist: 0.3, cab: [500, [2600, 5200]], wide: 18, v: 0.06 }, { w: 'saw', ch: [0, 1], n: [50, 38], t: 0.9, d: 0.8, sus: 0.05, dist: 0.3, cab: [500, [5200, 1800]], wide: 18, v: 0.06 }],
+  },
+  zap: {
+    ARC: [crack(0.4, { hp: 3200, d: 0.008 }), { w: 'saw', n: [52, 31], gl: 0.07, d: 0.09, sus: 0.1, dist: 0.7, cab: [300, [7000, 2400]], wide: 16, v: 0.14 }, { w: 'nm', f: [9000, 3500], d: 0.07, sus: 0.1, v: 0.14 }, crack(0.25, { t: 0.04, hp: 4200, d: 0.006 })],
+  },
+  /* a mirage coming apart: two glassy notes and a breath of air, with nothing under them */
+  pop: {
+    SHIMMER: [{ w: 'sin', n: [67, 72], gl: 0.03, d: 0.07, sus: 0.02, v: 0.1, wide: 9 }, { w: 'sin', n: 79, t: 0.02, d: 0.05, sus: 0.02, v: 0.05 }, { w: 'wn', bp: [9000, 5000], q: 2, a: 0.004, d: 0.06, sus: 0.05, v: 0.16, wide: 1 }],
+  },
   clear: {
     ANTHEM: riff([[0, 0, 1.7], [2, 3, 1.7], [4, 5, 1.7], [6, 7, 1.7], [8, 12, 8]], 0.32, chord).concat([[0, 36], [1, 39], [2, 43], [3, 39], [4, 41], [5, 44], [6, 48], [7, 46], [8, 48]].map(([t, n]) => ({ w: 'p25', n, s: 1, t, d: t === 8 ? 8 : 0.9, sus: 0.4, v: 0.17, wide: 8, send: 0.2 })), [crack(0.5, { s: 1, t: 8, d: 0.2 }), snare(0.45, 2, { s: 1, t: 8 })]),
     'SHORT STAB': riff([[0, 0, 0.9], [1, 0, 0.9], [2, 12, 5]], 0.34, chord).concat([{ w: 'p25', n: 43, s: 1, t: 0, d: 1.8, v: 0.17, sus: 0.4 }, { w: 'p25', n: 48, s: 1, t: 2, d: 5, v: 0.17, sus: 0.3, wide: 8 }]),
@@ -107,12 +141,15 @@ const METAL = {
   },
 };
 /* level trims in dB, measured so that every take of a sound is equally loud. Against a loud master playing at 60%, the loudest 60 ms of each lands at, in dB over the music:
-   cannon -7, hits -7, menu -9, pickups and menus -3 to -5, missile -3, small explosion +1, your damage +2, big explosion +4, nova +5 */
+   cannon -7, hits -7, menu -9, pickups and menus -3 to -5, missile -3, small explosion +1, your damage +2, big explosion +4, nova +5
+   The hi-hat takes of `hit` and the light takes of `missile` are matched by how loud they sound instead (A-weighted), since they sit much higher than the takes before them,
+   and are set 2 to 3 dB under those on purpose: they play many times a second. */
 const TRIM = {
   shot: { CHUG: -1, TRIGGER: 4.6, DJENT: 3.4, 'TIGHT ZAP': 3.1 },
-  missile: { 'PICK SLIDE': -3.8, WHOOSH: -4.9 },
+  missile: { 'PICK SLIDE': -3.8, WHOOSH: -4.9, FLARE: 1.3, CHIRP: 5.4, 'TWIN TICK': 6 },
   nova: { 'THE DROP': -9.4, SHOCKWAVE: -9.6 },
-  hit: { CLICK: 0.7, CLANG: 3.2, 'MUTED CHIP': 12.1 },
+  hit: { CLICK: 0.7, CLANG: 3.2, 'MUTED CHIP': 12.1, HAT: 3.7, 'CHIP HAT': 5.5, PING: 3.7, 'SOFT BELL': 3.5,
+    TICK: 1.9, SHAKER: 3, WOOD: 2.5, RIM: 5.4, DINK: 5.3, GLASS: 3.6, 'CHIP TICK': 10.9, ZIP: 6.1 },
   boom: { 'GATED SNARE': -8.3, BREAKDOWN: -7.7, 'BIT BURST': -5.8, 'DRY KICK': -6.8 },
   bigboom: { 'BASS DROP': -10.2, 'DOUBLE HIT': -9, COLLAPSE: -10.2 },
   hurt: { TRITONE: -3.8, STUTTER: -4.6 },
@@ -121,6 +158,10 @@ const TRIM = {
   coin: { 'FIFTH UP': 1.6, 'BLIP RUN': 6.4, 'MINOR CHIME': -4 },
   cell: { 'MINOR RISE': -3.8, 'POWER CHORD': -4.7 },
   warn: { 'HALF STEP': -7.3, SIREN: -9.8 },
+  ice: { SPLINTER: 1 },
+  gust: { HOWL: 1 },
+  zap: { ARC: 0 },
+  pop: { SHIMMER: 2 },
   clear: { ANTHEM: -9.4, 'SHORT STAB': -6.2 },
   lost: { 'DIVE BOMB': -9, 'TAPE STOP': -8.3 },
   ui: { TICK: 9.3, MUTE: 0.5 },
@@ -142,6 +183,10 @@ const tempoAt = (song, pos) => song.bpm * (1 - (wander(song.drift, pos + 1) - wa
 /* the beat line by a point in the song, every `unit` sixteenths. `pick` is Math.round for the nearest line or Math.ceil for the next.
    Lines are counted from the start at the song's steady tempo; the wander is what shifts them. */
 function beatLine(song, pos, unit, pick) { const step = unit * 15 / song.bpm, zero = song.beat0 + wander(song.drift, pos); return zero + pick((pos - zero) / step) * step; }
+/* When sixteenth n of the song falls, counted from its first beat: the steady time, moved by the wander at that point. Bar b starts at sixteenth 16 * b. */
+function lineTime(song, n) { const step = 15 / song.bpm; let t = song.beat0 + n * step; for (let i = 0; i < 6; i++) t = song.beat0 + wander(song.drift, t) + n * step; return t; }
+/* how many lines, `unit` sixteenths apart, the song has passed by a point in it */
+function lineIndex(song, pos, unit) { return Math.floor((pos - song.beat0 - wander(song.drift, pos)) / (unit * 15 / song.bpm) + 1e-6); }
 
 /* ---------- engine. Works on a live or an offline audio context: a shared bus for the effects with soft clipping, a short gated room,
    music that ducks under the big hits, and one limiter over everything. ---------- */
@@ -186,9 +231,9 @@ function Engine(ac) {
   }
   noise.n = lfsr(false); noise.nm = lfsr(true); noise.wn = white(1, 1); noise.wide = white(2, 2);
 
-  const bus = gain(1), tamed = gain(HOUSE_LEVEL), room = gain(1), duck = gain(1), limit = squash(-1.5, 0, 20, 0.001, 0.08), sag = gain(1);
+  const master = gain(1), bus = gain(1), tamed = gain(HOUSE_LEVEL), room = gain(1), duck = gain(1), limit = squash(-1.5, 0, 20, 0.001, 0.08), sag = gain(1);
   const soft = shape('soft', 2048, x => { const a = Math.abs(x); return Math.sign(x) * (a < 0.5 ? a : 0.5 + 0.4 * Math.tanh((a - 0.5) / 0.4)); });
-  chain(bus, shaper(soft, true), limit, gain(0.91), ac.destination); tamed.connect(bus); // the last step takes back what the limiter's own make-up gain adds
+  chain(bus, shaper(soft, true), limit, gain(0.91), master, ac.destination); tamed.connect(bus); // the last step takes back what the limiter's own make-up gain adds
   const ir = ac.createConvolver(); ir.buffer = white(2, 0.17, t => Math.exp(-t * 9) * Math.min(1, (0.17 - t) / 0.01)); chain(room, ir, gain(0.9), bus);
   const pocket = ac.createBiquadFilter(); pocket.type = 'peaking'; pocket.frequency.value = 2600; pocket.Q.value = 0.8; pocket.gain.value = -2; // leaves room where the cannon and hits live
   const musicIn = gain(0.6); chain(musicIn, duck, pocket, limit);
@@ -305,7 +350,7 @@ function Engine(ac) {
     s.start(t); s.stop(end + 0.01);
   }
   return {
-    ac, bus, musicIn, tamed, layer, part, dip, sample,
+    ac, bus, musicIn, master, tamed, layer, part, dip, sample,
     /* v is 0..100, with 70 as the level the set was made at. match, in dB, keeps it in step with a quieter or louder track */
     level(v, match) { bus.gain.value = v / 70 * dB(match || 0); },
     /* for rendering a sound to keep: skip the clipping and limiting, which the live mix does */
@@ -322,5 +367,5 @@ function render(rate, id, name, bpm, key) {
   E.dry(); for (const v of parts) E.part(v, m, LEAD, E.bus); return E.ac.startRendering();
 }
 
-return { PICKS, METAL, TRIM, DUCK, LEAD, Engine, render, wander, tempoAt, beatLine, lowRoot, dB, rand, kick, crack, snare, chord, chug };
+return { PICKS, METAL, TRIM, DUCK, LEAD, Engine, render, wander, tempoAt, beatLine, lineTime, lineIndex, lowRoot, dB, rand, kick, crack, snare, chord, chug };
 })();

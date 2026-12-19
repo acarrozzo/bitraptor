@@ -163,7 +163,7 @@ textarea:focus-visible{outline:2px solid var(--ember);outline-offset:1px}
   </section>
 </div>
 
-<script src="../js/synth.js?v=6"></script>
+<script src="../js/synth.js?v=34"></script>
 <script>
 (() => {
 'use strict';
@@ -214,6 +214,8 @@ const EVENTS = [
       WHOOSH: [{ w: 'wn', bp: [600, 3600], q: 2, d: 0.3, v: 0.5 }],
       HISS: [{ w: 'wn', hp: [1500, 6000], d: 0.2, v: 0.28 }, { w: 'tri', f: [140, 320], d: 0.14, v: 0.14 }],
       THUNK: [{ w: 'sin', f: [180, 60], d: 0.07, v: 0.5 }, { w: 'n', f: [1800, 9000], t: 0.03, d: 0.2, v: 0.16 }], } },
+  { id: 'zap', group: 'WEAPONS', name: 'Arc Flail', when: 'The flail finds a target, about twice a second', v: [
+    [{ w: 'nm', f: [7000, 2200], d: 0.08, v: 0.18 }, { w: 'p12', f: [1800, 300], d: 0.07, v: 0.14 }]] },
   { id: 'nova', group: 'WEAPONS', name: 'Nova charge', when: 'You fire a screen-clearing nova', v: [
     [{ w: 'n', f: [300, 14000], d: 0.25, v: 0.3 }, { w: 'n', f: [14000, 200], t: 0.25, d: 0.8, v: 0.5 }, { w: 'tri', f: [60, 600], d: 0.4, v: 0.3 }],
     [{ w: 'fm', f: [80, 1200], r: 0.5, i: [10, 0], d: 0.5, v: 0.4 }, { w: 'n', f: [10000, 300], t: 0.2, d: 0.8, v: 0.32 }],
@@ -234,6 +236,8 @@ const EVENTS = [
       CLANK: [{ w: 'nm', f: [3000, 1800], d: 0.04, v: 0.16 }, { w: 'sq', f: [440, 330], d: 0.025, v: 0.06 }],
       THUD: [{ w: 'sin', f: [220, 110], d: 0.04, v: 0.3 }],
       SPARK: [{ w: 'wn', hp: [5000, 8000], d: 0.02, v: 0.22 }], } },
+  { id: 'pop', burst: [4, 0.1], group: 'IMPACTS', name: 'Mirage comes apart', when: 'A shot passes through a mirage, or the song takes them all apart at once', v: [
+    [{ w: 'tri', f: [3200, 4800], d: 0.06, v: 0.14 }, { w: 'wn', hp: [6000, 9000], d: 0.04, v: 0.1 }]] },
   { id: 'boom', burst: [5, 0.17], group: 'IMPACTS', name: 'Small explosion', when: 'A drone, dart, turret or gunship is destroyed', v: [
     [{ w: 'n', f: [4200, 320], d: 0.28, v: 0.4 }],
     [{ w: 'fm', f: [180, 40], r: 0.5, i: [8, 1], d: 0.3, v: 0.4 }, { w: 'n', f: [5000, 500], d: 0.2, v: 0.18 }],
@@ -313,6 +317,10 @@ const EVENTS = [
       SIREN: rep(three, 0.5, t => [{ w: 'p25', f: [400, 800], t, d: 0.45, v: 0.18, hold: 0.8 }]),
       KLAXON: rep(three, 0.5, t => [{ w: 'saw', f: [185, 175], t, d: 0.36, v: 0.24, hold: 0.7, lp: [1400, 900] }, { w: 'saw', f: [262, 247], t, d: 0.36, v: 0.16, hold: 0.7, lp: [1400, 900] }]),
       HEARTBEAT: rep([0, 1, 2, 3, 4, 5], 0.25, t => [{ w: 'tri', f: [110, 55], t, d: 0.2, v: 0.5 }]), } },
+  { id: 'ice', group: 'ALERTS', name: 'Ice cracking', when: 'A crack opens, a second before something comes up through it', v: [
+    [{ w: 'nm', f: [5200, 1800], d: 0.05, v: 0.2 }, { w: 'nm', f: [4200, 900], t: 0.1, d: 0.14, v: 0.18 }]] },
+  { id: 'gust', group: 'ALERTS', name: 'Blizzard gust', when: 'The wind gets up and shoves your ship sideways', v: [
+    [{ w: 'nm', f: [900, 2600], d: 0.7, v: 0.14, a: 0.4 }, { w: 'nm', f: [2600, 500], t: 0.7, d: 0.8, v: 0.14 }]] },
   { id: 'clear', group: 'ALERTS', name: 'Mission complete', when: 'The boss is down and the mission is won', v: [
     [{ w: 'p25', seq: [392, 523, 659, 784, 1047, 1047, 1047], step: 0.11, v: 0.22 }, { w: 'tri', seq: [131, 131, 165, 196, 262, 262, 262], step: 0.11, v: 0.3 }],
     [{ w: 'fm', seq: [523, 659, 784, 1047, 1319, 1319], step: 0.1, r: 2, i: [3, 1], v: 0.22 }, { w: 'fm', seq: [262, 392, 523], step: 0.2, r: 1, i: [2, 1], v: 0.2 }],
@@ -509,13 +517,20 @@ async function analyse(buf) {
   const short = Math.min(frames, Math.round(rate * 40));
   let bpm = best(85, 175, 0.25, short); bpm = best(bpm - 0.5, bpm + 0.5, 0.02, Math.min(frames, short * 2)); bpm = best(bpm - 0.06, bpm + 0.06, 0.005, frames);
   if (Math.abs(bpm - Math.round(bpm)) < 0.03) bpm = Math.round(bpm);
-  /* A generated song can speed up or slow down by degrees, so follow the beat through it in overlapping four-second looks, two seconds apart. A look with no clear beat carries on at the last pace. */
-  const six = 15 / bpm, drift = []; let was = null, pace = 0;
+  /* A generated song speeds up and slows down by degrees, and some change tempo by several beats a minute, so follow the beat through it. Every two seconds, look at the
+     eight seconds around that point, find the tempo near the last one that fits them best, and read where the sixteenths fall at that tempo. drift is how far they have
+     wandered from a steady grid by then, and it can run to seconds. A look with no clear beat carries on at the last pace. */
+  const six = 15 / bpm, drift = []; let was = null, now = bpm;
   for (let t = 0; (t + 2) * rate < frames; t += 2) {
-    const a = Math.round(t * rate), z = Math.min(frames, a + Math.round(4 * rate)); let r = 0, q = 0, e = 0;
-    for (let i = a; i < z; i++) { const w = 2 * Math.PI * i / rate / six; r += env[i] * Math.cos(w); q += env[i] * Math.sin(w); e += env[i] * env[i]; }
-    if (Math.hypot(r, q) < 0.1 * Math.sqrt(e * (z - a))) { if (was != null) was += pace; drift.push(was); continue; }
-    let p = Math.atan2(q, r) / (2 * Math.PI) * six; if (was != null) { p += Math.round((was + pace - p) / six) * six; pace = pace * 0.6 + (p - was) * 0.4; } was = p; drift.push(p);
+    const c = t + 2, a = Math.max(0, Math.round((c - 4) * rate)), z = Math.min(frames, Math.round((c + 4) * rate)); let e = 0, top = 0, fit = now, ph = 0;
+    for (let i = a; i < z; i++) e += env[i] * env[i];
+    for (let b = now * 0.97; b <= now * 1.03; b += 0.05) {
+      const w = 2 * Math.PI * b / 15 / rate; let r = 0, q = 0; for (let i = a; i < z; i++) { r += env[i] * Math.cos(w * i); q += env[i] * Math.sin(w * i); }
+      const s = Math.hypot(r, q); if (s > top) { top = s; fit = b; ph = Math.atan2(q, r) / w / rate; }
+    }
+    if (top < 0.1 * Math.sqrt(e * (z - a))) { if (was != null) was += 2 * (1 - now / bpm); drift.push(was); continue; }
+    const step = 15 / fit, line = ph + Math.round((c - ph) / step) * step, guess = was == null ? 0 : was + 2 * (1 - (now + fit) / 2 / bpm); // the sixteenth nearest the middle of the look, and where a steady grid would be by now
+    was = line - Math.round((line - guess) / six) * six; now = fit; drift.push(was);
   }
   const first = drift.find(p => p != null) || 0; drift.forEach((p, i) => { drift[i] = Math.round((p == null ? first : p) * 1e4) / 1e4; });
   let beat = 0, top = -Infinity;
