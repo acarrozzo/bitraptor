@@ -182,9 +182,41 @@ The other three missions of the chapter are built the same way, each around its 
 
 Lens Flare and Prism Break run at about 108 BPM, not 145, so their bars are 2.2 s long. In both, the first beat the sound lab finds is not the first beat of a bar, so `beat0` in their entries was moved by one beat to put the bar lines where the chords change. Check this for any new song before scripting to it: if the song's sections start a beat away from the map's bar lines, move `beat0` by that beat.
 
-Tidewater, the first mission of the game, has been moved onto its own song the same way (`music/tidewater.mp3`, the `tide` slot), as the first of Chapters One and Two to get one. Its waves are the ones it always had, in the same order, placed on the song's bars. The Goblin Chief settles on the heaviest part, at bar 34 (1:14), which is ten seconds sooner than before, and its last blast lands where the song stops dead.
+Chapter One's six missions have been moved onto their own songs the same way. Each keeps the waves it always had, in the same order, placed on the song's bars, and each boss settles on the heaviest part of its song.
 
-To move an existing mission onto a song: measure the song, find the bar its boss section starts on, and write the mission's rows as bars, keeping the waves and their order and letting the song's stops fall between groups of them. To put its boss on the beat, give it a `beat` and write each wait as a rest of one line, then compare the fight's length and the shield lost with a scripted pilot before and after, since the pace should not change.
+| Mission | Song | Boss settles | It used to settle at | Its last blast lands on |
+|---|---|---|---|---|
+| Tidewater | `music/tidewater.mp3`, the `tide` slot | Bar 34 (1:14) | 1:24 | Bar 70, where the song stops dead |
+| Greenbelt | `music/greenbelt.mp3`, the `green` slot | Bar 48 (1:20) | 1:31 | Bar 88, a long last chord |
+| Dead Signal | `music/dead-signal.mp3`, the `signal` slot | Bar 40 (1:08) | 1:14 | The song's last hit, a sixteenth after bar 70 |
+| Ashfall | `music/ashfall.mp3`, the `ashfall` slot | Bar 56 (1:30) | 1:36 | Bar 96, the last chord, after a bar of silence |
+| Deep Grid | `music/deep-grid.mp3`, the `grid` slot | Bar 46 (1:17) | 1:12 | Bar 77.62, where the last chord comes in early |
+| Violet Crown | `music/violet-crown.mp3`, the `crown` slot | Bar 48 (1:42) | 1:41 | Bar 74, the last hit. Three seconds of silence follow, and the song's closing chord swells in under the debrief |
+
+Deep Grid is the only one whose boss comes later than it did, so its waves are spread a tenth wider. In the others the run is a little shorter. All six songs are in E minor. The sound lab heard Greenbelt in B, the fifth of its key; its bass sits on E, so its entry says E.
+
+The six bosses act on the beat. Each step of a phase is one beat, `REST` is a beat with nothing in it, and a stream, a spiral or a beam takes the beats it lasts. Each phase is a figure a set number of beats long, chosen to match how long the phase's cycle took before:
+
+| Boss | Beats in each phase's figure |
+|---|---|
+| Goblin Chief | 6, 12 |
+| Hill Ogre | 9, 13 |
+| Cyclops | 13, 20 |
+| Lizard King | 8, 12, 16 |
+| Fallen Angel | 5, 12 |
+| Dark Prince | 7, 12, 14 |
+
+The Cyclops's beam warms up for two beats when the boss is on the beat, so the beam itself starts on a beat.
+
+To move an existing mission onto a song:
+
+1. Measure the song in the sound lab, then check where its chords change. If they change a beat away from the map's bar lines, move `beat0` by that beat.
+2. Find the bar its boss section starts on, and write the mission's rows as bars. Keep the waves and their order, and let the song's stops fall between groups of them.
+3. Look at the loudness around the song's last hit in small steps. Where a song ends on a riff with no drums, or on a silence, the beat map only coasts, and the hit can fall off the bar line. `out` can be a fraction of a bar to put the last blast on it, as in Dead Signal and Deep Grid.
+4. To put the boss on the beat, give it a `beat` and write each wait as a `REST`. Keep a stream or a spiral a little shorter than a whole number of beats, so the step after it starts on the next beat at any frame rate.
+5. Compare the mission before and after with a scripted pilot: games won, shield lost in the run and in the fight, and how long the fight lasts.
+
+The pilot's numbers move a lot by themselves. Violet Crown's waves each moved by less than a second, and its averages still shifted by half a shield unit and seven wins in 84. So fly at least 84 flights for each setup (four pilots, seven small shifts of where each one looks, three reaction speeds), and read a difference under one shield unit or under about eight wins in 84 as no change. To tell what the boss's new timing did from what the waves did, also fly the new waves against the old boss.
 
 A mission becomes one of these with two keys in `js/data.js`: `music`, naming the slot, and `sync`. Its script rows then start with a bar of the song in place of seconds, counted from 0 with four beats to the bar, so `7.75` is one beat before bar 8. `sync` holds four moments, also in bars: `warn`, when the warning shows; `boss`, the bar the boss settles on; `loop`, the stretch that repeats for as long as the boss lives; and `out`, where the song cuts to when the boss dies. Its last blast lands one bar after that cut. Give the boss a `beat` in `BOSSES` and each step of its attack waits for a line of the song, that many sixteenths apart. `beat` can be a list, one for each phase: the Phoenix acts on the half bars in its first life and on every beat in its second.
 
@@ -207,7 +239,9 @@ The game renders each sound once, at the first click, and plays it back as a rec
 
 ### On the beat
 
-Sounds in flight wait for the next sixteenth note of the song, at most a tenth of a second. The boss alarm and the victory riff wait for a full beat. `SNAP` in `js/audio.js` sets which.
+Sounds in flight wait for the next sixteenth note of the song, at most a tenth of a second. The boss alarm waits for a full beat. `SNAP` in `js/audio.js` sets which.
+
+No riff plays when a boss falls. The mission's song is still playing then, and a riff on top of it clashed, so `clear` is set to `OFF` in `PICKS`, as the cannon's `shot` is. Its two takes are still in the sound lab.
 
 The cannon keeps its own rate, set in `GEAR` in `js/data.js`, so a song's tempo never changes how strong it is. It is silent by choice, since it never stops: `shot` is set to `OFF`, an empty take, in `PICKS`.
 

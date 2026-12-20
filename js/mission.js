@@ -345,7 +345,8 @@ class Mission {
       case 'lob': for (let i = 0; i < a; i++) { const s = i & 1 ? 1 : -1, ox = i ? (this.rng() - 0.5) * 70 : 0; this.crack(i * 0.5, 11, () => [this.p.x + ox, this.p.y], (x, y) => this.ring(x, y, 5, 70 * u, this.rng() * 6)).rock = () => [b.x + s * D.hw * 0.8, b.y + D.hh * 0.6]; } b.pt = 0.4; return;
       case 'arms': if (b.armed === b.phase) { b.pt = 0.05; return; } b.armed = b.phase; this.raiseArms(b, a); b.pt = 1.2; return;
       case 'dive': case 'fade': case 'leap': b.move = this[k](b, u); return;
-      case 'beam': b.beam = { warm: BEAM.warm, t: BEAM.fire, w: 0 }; b.pt = BEAM.warm + BEAM.fire; this.fx('charge'); return;
+      /* The eye warms up, then fires. A boss on the beat warms up for two of its lines, so the beam itself starts on a line of the song. */
+      case 'beam': { const warm = D.beat && this.map ? this.barLen() * this.beat(b) / 8 : BEAM.warm; b.beam = { warm, len: warm, t: BEAM.fire, w: 0 }; b.pt = warm + BEAM.fire; this.fx('charge'); return; }
     }
     b.pt = 0.25;
   }
@@ -896,7 +897,7 @@ class Mission {
     const m = b.beam, e = b.def.eye || [0, 0], x = Math.floor(b.x + e[0]), y = Math.floor(b.y + e[1]), B = this.T.beam, t = this.time, h = VH - y;
     const blob = (r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) { const k = r - Math.abs(j); c.fillRect(x - k, y + j, k * 2 + 1, 1); } };
     if (m.warm > 0) {
-      const q = 1 - m.warm / BEAM.warm;
+      const q = 1 - m.warm / m.len;
       if (((t * (8 + 22 * q)) | 0) & 1) { c.fillStyle = B[1]; for (let yy = y + 6 + ((t * 90) | 0) % 8; yy < VH; yy += 8) c.fillRect(x, yy, 1, 4); }
       blob(1 + Math.round(q * 4), B[1]); blob(Math.round(q * 2), B[0]);
       return;

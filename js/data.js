@@ -42,6 +42,7 @@ const FOE = {
    beat can be a list, one for each phase.
    A boss with a `beat` belongs to a mission scripted to its song. It acts only as a line of the song arrives, that many sixteenths apart (8 is half a bar),
    so each step of a phase is one line long: a wait is a rest, and no step needs a wait after it. */
+const REST = ['wait', 0.1]; // for a boss on the beat: one line of the song with nothing in it
 const BOSSES = {
   /* Tidewater is scripted to its song, so the Chief acts on its beats: each step below is one beat, and a wait is a beat's rest. At first it attacks every third beat.
      Its second phase is a figure three bars long. Both keep the pace the Chief had before it was put on the beat: about 34 seconds for a new pilot's ship. */
@@ -50,33 +51,37 @@ const BOSSES = {
     phases: [
       [['fan', 3, 0.5], ['wait', 0.1], ['wait', 0.1], ['twin'], ['wait', 0.1], ['wait', 0.1]],
       [['fan', 5, 0.8], ['wait', 0.1], ['twin'], ['twin'], ['wait', 0.1], ['wait', 0.1], ['fan', 5, 0.8], ['wait', 0.1], ['twin'], ['wait', 0.1], ['goblins', 4], ['wait', 0.1]]] },
-  hillOgre: { name: 'HILL OGRE', hp: 380, hw: 27, hh: 16, cr: 3500, y: 0.26, sway: 0.3,
+  /* The rest of Chapter One's bosses act on the beats of their own missions' songs in the same way: a step is one beat, and REST is a beat's rest.
+     A stream, a spiral or a beam takes as many beats as it lasts, and the step after it waits for the first beat once it is over, so each is a little shorter than a whole
+     number of beats. The length of each figure, in beats, is given beside it; each keeps the pace its phase had before the boss was put on the beat. */
+  hillOgre: { name: 'HILL OGRE', hp: 380, hw: 27, hh: 16, cr: 3500, y: 0.26, sway: 0.3, beat: 4,
     guns: [[-17, 18], [17, 18]],
     phases: [
-      [['stream', 1.4, 0.14], ['wait', 0.9], ['ring', 10], ['wait', 1.2]],
-      [['spiral', 2.2, 0.08], ['wait', 0.8], ['fan', 5, 0.9], ['wait', 0.8], ['dartwings', 3], ['wait', 1.2]]] },
-  cyclops: { name: 'CYCLOPS', hp: 340, hw: 28, hh: 14, cr: 3500, y: 0.26, sway: 0.3,
+      [['stream', 1.4, 0.14], REST, REST, ['ring', 10], REST, REST], // 9
+      [['spiral', 2.2, 0.08], REST, ['fan', 5, 0.9], REST, REST, ['dartwings', 3], REST, REST]] }, // 13
+  /* its beam warms up for two beats, so the beam itself starts on a beat */
+  cyclops: { name: 'CYCLOPS', hp: 340, hw: 28, hh: 14, cr: 3500, y: 0.26, sway: 0.3, beat: 4,
     guns: [[-26, 8], [26, 8], [-12, 17], [12, 17]], eye: [0, 0],
     phases: [
-      [['ring', 10], ['wait', 1], ['beam'], ['wait', 0.6], ['twin'], ['wait', 0.9]],
-      [['spiral', 2.2, 0.075], ['wait', 0.7], ['beam'], ['wait', 0.5], ['fan', 5, 0.9], ['wait', 0.8], ['goblins', 4], ['wait', 1.2]]] },
-  lizardKing: { name: 'LIZARD KING', hp: 560, hw: 30, hh: 16, cr: 5000, y: 0.25, sway: 0.22,
+      [['ring', 10], REST, REST, ['beam'], REST, ['twin'], REST, REST], // 13
+      [['spiral', 2.2, 0.075], REST, ['beam'], REST, ['fan', 5, 0.9], REST, ['goblins', 4], REST, REST, REST]] }, // 20, five bars
+  lizardKing: { name: 'LIZARD KING', hp: 560, hw: 30, hh: 16, cr: 5000, y: 0.25, sway: 0.22, beat: 4,
     guns: [[-29, 14], [29, 14], [-14, 18], [14, 18]],
     phases: [
-      [['twin', 130], ['wait', 0.6], ['twin', 130], ['wait', 0.9], ['fan', 5, 1], ['wait', 1.2]],
-      [['ring', 14], ['wait', 0.7], ['ring', 14], ['wait', 1], ['stream', 1.6, 0.11], ['wait', 0.8]],
-      [['spiral', 2.6, 0.07], ['wait', 0.5], ['twin', 150], ['fan', 7, 1.3], ['wait', 1], ['goblins', 5], ['wait', 1]]] },
-  fallenAngel: { name: 'FALLEN ANGEL', hp: 440, hw: 20, hh: 18, cr: 4000, y: 0.27, sway: 0.34,
+      [['twin', 130], REST, ['twin', 130], REST, REST, ['fan', 5, 1], REST, REST], // 8, two bars
+      [['ring', 14], REST, ['ring', 14], REST, REST, ['stream', 1.5, 0.11], REST, REST, REST], // 12, three bars
+      [['spiral', 2.7, 0.07], REST, ['twin', 150], ['fan', 7, 1.3], REST, REST, ['goblins', 5], REST, REST, REST]] }, // 16, four bars
+  fallenAngel: { name: 'FALLEN ANGEL', hp: 440, hw: 20, hh: 18, cr: 4000, y: 0.27, sway: 0.34, beat: 4,
     guns: [[-22, 2], [22, 2]],
     phases: [
-      [['ring', 12], ['wait', 0.8], ['fan', 3, 0.4, 130], ['wait', 0.8]],
-      [['spiral', 2.4, 0.06], ['wait', 0.6], ['ring', 16], ['wait', 0.6], ['dartwings', 4], ['wait', 1]]] },
-  darkPrince: { name: 'DARK PRINCE', hp: 900, hw: 32, hh: 18, cr: 8000, y: 0.27, sway: 0.24,
+      [['ring', 12], REST, REST, ['fan', 3, 0.4, 130], REST], // 5
+      [['spiral', 2.35, 0.06], REST, ['ring', 16], REST, ['dartwings', 4], REST, REST]] }, // 12, three bars
+  darkPrince: { name: 'DARK PRINCE', hp: 900, hw: 32, hh: 18, cr: 8000, y: 0.27, sway: 0.24, beat: 4,
     guns: [[-26, 14], [26, 14], [-12, 20], [12, 20]],
     phases: [
-      [['fan', 5, 0.9], ['wait', 0.9], ['twin', 130], ['wait', 0.9], ['ring', 12], ['wait', 1.1]],
-      [['spiral', 2.5, 0.07], ['wait', 0.6], ['stream', 1.5, 0.1], ['wait', 0.6], ['goblins', 5], ['wait', 1.2]],
-      [['ring', 16], ['wait', 0.5], ['ring', 16], ['wait', 0.5], ['fan', 7, 1.4], ['wait', 0.7], ['spiral', 3, 0.055], ['wait', 0.6], ['dartwings', 5], ['wait', 0.8]]] },
+      [['fan', 5, 0.9], REST, ['twin', 130], REST, ['ring', 12], REST, REST], // 7
+      [['spiral', 2.5, 0.07], REST, ['stream', 1.5, 0.1], REST, ['goblins', 5], REST], // 12, three bars
+      [['ring', 16], REST, ['ring', 16], ['fan', 7, 1.4], REST, ['spiral', 3, 0.055], ['dartwings', 5], REST, REST]] }, // 14
   heavyWalrus: { name: 'HEAVY WALRUS', hp: 280, hw: 29, hh: 18, cr: 7000, y: 0.24, sway: 0.2,
     guns: [[-26, 14], [26, 14], [-6, 22], [6, 22]],
     phases: [
@@ -265,47 +270,102 @@ const CHAPTER_ONE = [
       [22.9, 'dartwings', 3], [24.5, 'wall', 0.5], [26, 'ogre', 0.3], [27, 'ogre', 0.7], [29, 'dartwings', 4]
       /* bars 30 to 33: the low end drops out. An empty sky and the warning. */] },
 
+  /* The other five are scripted to their songs in the same way, each with the waves it always had, in the same order.
+     Greenbelt: a bar is 1.65 s. The warning shows at bar 44 (1:13), where the song breaks down, and the Hill Ogre settles on bar 48 (1:20), the heaviest part, eleven seconds
+     sooner than it used to. Bars 48 to 83 go round while it lives. When it dies the song cuts to bar 87, and its last blast lands on the long last chord at bar 88. */
   { id: 'm2', tag: '2', name: 'GREENBELT', look: { d: '16bit', p: 'primary' }, need: 'm1', lv: 2, hp: 1.3, bonus: 1500, boss: 'hillOgre',
+    music: 'green', sync: { warn: 44, boss: 48, loop: [48, 84], out: 87 },
     desc: 'THE FIELDS OF VEGA ARE DYING IN THE DARK. THE HORDE HAULS SUPPLIES INLAND THROUGH THEM. EXPECT SQUIDS AND SCORPIONS.',
     ter: { seed: 11, th: [0.36, 0.43, 0.6], tur: 0.22, speed: 26 },
     script: [
-      [2, 'swoop', 1, 5], [5, 'swoop', -1, 5], [9, 'squids', 3], [14, 'pair'], [17, 'dartwings', 4], [21, 'scorpions', 2, 1], [24, 'vee', 0.3], [26, 'vee', 0.7],
-      [31, 'ogre', 0.5], [34, 'snake', -1, 6], [38, 'squids', 4], [43, 'strafe', 1], [46, 'strafe', -1], [50, 'wall', 0.3], [53, 'wall', 0.7],
-      [58, 'ogre', 0.25], [60, 'ogre', 0.75], [64, 'scorpions', 3, -1], [68, 'dartwings', 5], [72, 'pair'], [76, 'snake', 1, 6], [80, 'squids', 3]] },
+      /* bars 0 and 1, the riff alone: the first swoop. Bar 2 (0:04), where the drums come in: the second. Bar 4, the groove: squids are up as it starts. */
+      [0.75, 'swoop', 1, 5], [2, 'swoop', -1, 5], [3.75, 'squids', 3],
+      /* bar 6 is a hit and a stop: the orcs drift in through the stop, and the riff starts again at bar 8 (0:14). The second vee comes through the stop in bar 13. */
+      [6.5, 'pair'], [8.5, 'dartwings', 4], [10, 'scorpions', 2, 1], [11.75, 'vee', 0.3], [13.25, 'vee', 0.7],
+      /* bar 16 (0:27), the main riff, after one more stop: the first ogre is on the screen as it lands */
+      [15.5, 'ogre', 0.5], [16, 'jolt', 0.2], [18, 'snake', -1, 6], [20.5, 'squids', 4], [23, 'strafe', 1],
+      /* bars 24 to 27, gaps in the low end: a strafe and a wall. Bar 28 (0:47), a kick on every beat: the second wall is falling as it starts. */
+      [24.5, 'strafe', -1], [26, 'wall', 0.3], [27.75, 'wall', 0.7],
+      /* two ogres a bar apart lead into bar 32 (0:53), the steady stretch and the heaviest of the run */
+      [30, 'ogre', 0.25], [31, 'ogre', 0.75], [33, 'scorpions', 3, -1], [35, 'dartwings', 5], [37, 'pair'], [39.5, 'snake', 1, 6], [41.75, 'squids', 3]
+      /* bars 44 to 47: the breakdown. An empty sky and the warning. */] },
 
+  /* Dead Signal: a bar is 1.7 s. The warning shows at bar 36 (1:01) and the Cyclops settles on bar 40 (1:08), the heaviest part, six seconds sooner than it used to.
+     Bars 40 to 63 go round while it lives. When it dies the song cuts to the riff alone, and its last blast lands on the song's last hit, a sixteenth after bar 70. */
   { id: 's1', tag: 'S1', special: true, name: 'DEAD SIGNAL', look: { d: '1bit', p: 'mono' }, need: 'm2', lv: 2, hp: 1.4, bonus: 3000, boss: 'cyclops',
+    music: 'signal', sync: { warn: 36, boss: 40, loop: [40, 64], out: 69.06 },
     desc: 'EVERY CHANNEL IS STATIC. SOMETHING OUT HERE IS JAMMING THEM TO HIDE WHAT IT GUARDS. FIND THE EYE AND PUT IT OUT.',
     ter: { seed: 31, th: [0.5, 0.56, 0.66], tur: 0.2, speed: 30 },
     script: [
-      [1.5, 'snake', -1, 6], [3.5, 'snake', 1, 6], [7, 'dartwings', 4], [10, 'wall', 0.2], [12.5, 'wall', 0.8], [16, 'squids', 4], [20, 'swoop', 1, 6], [22, 'swoop', -1, 6],
-      [26, 'pair'], [28, 'dartwings', 5], [32, 'ogre', 0.5], [35, 'vee', 0.2], [36, 'vee', 0.8], [40, 'wall', 0.5], [43, 'strafe', 1], [45, 'strafe', -1],
-      [49, 'squids', 5], [53, 'dartwings', 6], [57, 'ogre', 0.3], [58, 'ogre', 0.7], [62, 'snake', -1, 7], [63, 'snake', 1, 7]] },
+      /* bars 0 to 3, the riff alone: a snake down each side. Bar 4 (0:07), where the drums come in: dartwings. */
+      [0.75, 'snake', -1, 6], [2, 'snake', 1, 6], [3.75, 'dartwings', 4],
+      /* bar 6 is one heavy hit and a stop: a wall is falling as it lands, and another comes out of the stop. Bar 8 (0:14), the main riff. */
+      [5.75, 'wall', 0.2], [7.25, 'wall', 0.8], [9, 'squids', 4], [11, 'swoop', 1, 6], [12, 'swoop', -1, 6],
+      /* bars 14 and 15, no low end: the orcs drift in. Bar 16 (0:27), the double kick and the biggest change in the song: dartwings dive out of the quiet as it hits. */
+      [14, 'pair'], [15.75, 'dartwings', 5], [16, 'jolt', 0.2], [17.5, 'ogre', 0.5], [19, 'vee', 0.2], [19.5, 'vee', 0.8], [21.5, 'wall', 0.5],
+      /* bar 24 (0:41), the lead */
+      [23.75, 'strafe', 1], [24.75, 'strafe', -1], [26.5, 'squids', 5], [28.5, 'dartwings', 6],
+      /* bars 32 to 35 (0:54), half time and sparse: two ogres arrive as it starts, and the last snakes run through it */
+      [31, 'ogre', 0.3], [31.6, 'ogre', 0.7], [33.5, 'snake', -1, 7], [34.1, 'snake', 1, 7]
+      /* bar 36: the full band comes back under the warning */] },
 
+  /* Ashfall: a bar is 1.6 s, start to end. The warning shows at bar 52 (1:23), over the song's build, and the Lizard King settles on bar 56 (1:30), the heaviest part,
+     seven seconds sooner than it used to. Bars 56 to 87 go round while it lives. When it dies the song cuts to bar 95, a hit and a silence, and its last blast lands
+     on the last chord at bar 96. */
   { id: 'm3', tag: '3', name: 'ASHFALL', look: { d: '16bit', p: 'blackout' }, need: 'm2', lv: 3, hp: 1.8, bonus: 2500, boss: 'lizardKing',
+    music: 'ashfall', sync: { warn: 52, boss: 56, loop: [56, 88], out: 95 },
     desc: 'A TETHER RUNS FROM THE GROUND TO THE BLACK DISC. THIS FOUNDRY FORGES ITS LINKS. SLAY THE LIZARD KING.',
     ter: { seed: 23, th: [0.3, 0.38, 0.58], tur: 0.28, speed: 26 },
     script: [
-      [2, 'dartwings', 4], [5, 'strafe', 1], [8, 'scorpions', 3, 1], [11, 'squids', 4], [15, 'ogre', 0.3], [18, 'swoop', -1, 6], [20, 'swoop', 1, 6],
-      [25, 'pair'], [27, 'dartwings', 5], [31, 'wall', 0.5], [34, 'ogre', 0.7], [37, 'scorpions', 3, -1], [41, 'squids', 5], [45, 'strafe', -1], [46.5, 'strafe', 1],
-      [51, 'vee', 0.25], [52, 'vee', 0.5], [53, 'vee', 0.75], [58, 'ogre', 0.2], [59.5, 'ogre', 0.5], [61, 'ogre', 0.8], [67, 'dartwings', 6], [70, 'pair'],
-      [73, 'wall', 0.3], [75, 'wall', 0.7], [80, 'squids', 5], [84, 'snake', -1, 7], [85, 'snake', 1, 7]] },
+      /* the intro is hits and stops: dartwings dive on the first hit, at bar 2 (0:03), and the rest come in between the stops */
+      [1.75, 'dartwings', 4], [3.25, 'strafe', 1], [4.5, 'scorpions', 3, 1], [6.25, 'squids', 4],
+      /* bar 8 (0:13), the main riff: the first ogre is on the screen as it lands */
+      [7.5, 'ogre', 0.3], [8, 'jolt', 0.2], [10.5, 'swoop', -1, 6], [11.75, 'swoop', 1, 6], [15.5, 'pair'], [16.5, 'dartwings', 5], [18.5, 'wall', 0.5],
+      [19.5, 'ogre', 0.7], [22, 'scorpions', 3, -1],
+      /* bars 24 to 27 (0:38), stops with a hit on each first beat: squids, then the strafes. Bar 28, a kick on every beat, and three vees in a row before the lead. */
+      [24.25, 'squids', 5], [26.5, 'strafe', -1], [27.5, 'strafe', 1], [30, 'vee', 0.25], [30.6, 'vee', 0.5], [31.2, 'vee', 0.75],
+      /* bar 32 (0:51), the lead: three ogres a bar apart, the heaviest stretch of the run */
+      [34.5, 'ogre', 0.2], [35.5, 'ogre', 0.5], [36.5, 'ogre', 0.8], [39.75, 'dartwings', 6], [41.5, 'pair'], [43.25, 'wall', 0.3], [44.5, 'wall', 0.7],
+      /* bar 47 (1:15) is a stop: squids come up through it, and the last snakes run under the heavy build that follows */
+      [47, 'squids', 5], [49.75, 'snake', -1, 7], [50.4, 'snake', 1, 7]] },
 
+  /* Deep Grid: a bar is 1.66 s. This is the one whose boss comes later than it used to, by five seconds: the song's half-time part starts at bar 46 (1:17), so the run's
+     twenty waves are spread a tenth wider. The warning shows at bar 42 (1:10). Bars 46 to 73 go round while the Fallen Angel lives, which takes in the song's heaviest bars,
+     70 to 73. When it dies the song cuts to its last stops and starts, and its last blast lands where the last chord comes in, at bar 77.62. */
   { id: 's2', tag: 'S2', special: true, name: 'DEEP GRID', look: { d: 'glow', p: 'neon' }, need: 'm3', lv: 3, hp: 1.8, bonus: 3500, boss: 'fallenAngel',
+    music: 'grid', sync: { warn: 42, boss: 46, loop: [46, 74], out: 76.62 },
     desc: "THIS RELAY GRID POWERS THE TETHER'S ANCHOR. GO IN FAST AND CUT THE FEED. SENTRIES EVERYWHERE.",
     ter: { seed: 47, th: [0.42, 0.5, 0.6], tur: 0.4, speed: 60 },
     script: [
-      [2, 'dartwings', 4], [4.5, 'swoop', 1, 6], [7, 'swoop', -1, 6], [10, 'scorpions', 3, 1], [13, 'squids', 4], [17, 'wall', 0.5], [20, 'dartwings', 6], [24, 'strafe', 1],
-      [26, 'strafe', -1], [30, 'ogre', 0.5], [34, 'vee', 0.3], [35, 'vee', 0.7], [39, 'scorpions', 3, -1], [42, 'squids', 5], [46, 'dartwings', 6], [50, 'wall', 0.25], [52, 'wall', 0.75],
-      [56, 'pair'], [59, 'swoop', 1, 7], [61, 'swoop', -1, 7]] },
+      /* the first ten bars are hits and stops, and something comes in on every other bar */
+      [0.75, 'dartwings', 4], [2, 'swoop', 1, 6], [4, 'swoop', -1, 6], [6, 'scorpions', 3, 1], [8, 'squids', 4],
+      /* bar 10 (0:17), the main riff: a wall is falling as it lands */
+      [9.75, 'wall', 0.5], [10, 'jolt', 0.2], [12.5, 'dartwings', 6], [15, 'strafe', 1], [16.5, 'strafe', -1], [19.25, 'ogre', 0.5],
+      /* the back half of bar 21 is a stop: two vees come out of it into the new part at bar 22 (0:37) */
+      [21.75, 'vee', 0.3], [22.4, 'vee', 0.7], [25.5, 'scorpions', 3, -1], [27.25, 'squids', 5], [29.75, 'dartwings', 6],
+      /* two walls before the break at bar 35 (0:59), and the orcs after it */
+      [32.5, 'wall', 0.25], [33.9, 'wall', 0.75], [36.5, 'pair'], [38.5, 'swoop', 1, 7], [39.9, 'swoop', -1, 7]
+      /* bars 42 and 43, gaps in the low end: the warning */] },
 
+  /* Violet Crown: a slower song, 113 BPM, so a bar is 2.1 s. The warning shows at bar 44 (1:33), over hits with gaps between them, and the Dark Prince settles on bar 48 (1:42),
+     the heaviest part, which is when he always came. Bars 48 to 73 go round while he lives. When he dies the song cuts to bar 73 and his last blast lands on its last hit,
+     at bar 74. Three seconds of silence follow, and the song's last long chord then swells in under the debrief. */
   { id: 'm4', tag: '4', name: 'VIOLET CROWN', look: { d: '16bit', p: 'neon' }, need: 'm3', lv: 4, hp: 2.4, bonus: 5000, boss: 'darkPrince',
+    music: 'crown', sync: { warn: 44, boss: 48, loop: [48, 74], out: 73 },
     desc: "THE TETHER IS ANCHORED HERE, UNDER THE DARK PRINCE'S CROWN. END HIS REIGN AND CUT IT.",
     ter: { seed: 71, th: [0.4, 0.48, 0.6], tur: 0.32, speed: 30 },
     script: [
-      [2, 'swoop', 1, 7], [4, 'swoop', -1, 7], [8, 'squids', 5], [12, 'ogre', 0.3], [13.5, 'ogre', 0.7], [18, 'dartwings', 6], [21, 'strafe', 1], [22.5, 'strafe', -1],
-      [26, 'scorpions', 4, 1], [29, 'wall', 0.5], [32, 'pair'], [34, 'vee', 0.2], [35, 'vee', 0.8], [39, 'squids', 6], [43, 'dartwings', 7], [47, 'ogre', 0.5], [49, 'pair'],
-      [53, 'wall', 0.3], [55, 'wall', 0.7], [59, 'snake', -1, 8], [60, 'snake', 1, 8], [64, 'scorpions', 4, -1], [67, 'strafe', 1], [68, 'strafe', -1],
-      [72, 'ogre', 0.2], [73, 'ogre', 0.5], [74, 'ogre', 0.8], [80, 'dartwings', 8], [84, 'squids', 6], [88, 'vee', 0.3], [89, 'vee', 0.5], [90, 'vee', 0.7]] },
+      /* bars 0 and 1, the riff alone: a swoop from each side. Bar 4 (0:09), the groove: squids, then two ogres. */
+      [0.75, 'swoop', 1, 7], [1.75, 'swoop', -1, 7], [3.75, 'squids', 5], [5.5, 'ogre', 0.3], [6.25, 'ogre', 0.7],
+      /* bar 8 (0:18), the main riff: dartwings dive as it starts */
+      [7.75, 'dartwings', 6], [9.75, 'strafe', 1], [10.5, 'strafe', -1], [12, 'scorpions', 4, 1], [13.5, 'wall', 0.5], [15, 'pair'],
+      /* bar 16 (0:34), heavier: two vees across the bar line */
+      [15.75, 'vee', 0.2], [16.25, 'vee', 0.8], [18, 'squids', 6], [20, 'dartwings', 7], [22, 'ogre', 0.5],
+      /* bar 23 ends in a stop: the orcs drift in through it. Bar 24 (0:51), the lead. */
+      [23, 'pair'], [24.5, 'wall', 0.3], [25.5, 'wall', 0.7], [27.5, 'snake', -1, 8], [28, 'snake', 1, 8], [30, 'scorpions', 4, -1],
+      [31.5, 'strafe', 1], [32, 'strafe', -1], [33.75, 'ogre', 0.2], [34.25, 'ogre', 0.5], [34.75, 'ogre', 0.8],
+      /* bars 36 to 38 (1:17), a drum roll with no low end: dartwings dive out of it. Bar 40 (1:25), heavy and half time: squids are up as it drops, and three vees end the run. */
+      [38, 'dartwings', 8], [39.75, 'squids', 6], [40, 'jolt', 0.2], [41.5, 'vee', 0.3], [42, 'vee', 0.5], [42.5, 'vee', 0.7]] },
 ];
 
 /* Chapter Two flies over the Frozen Sea.

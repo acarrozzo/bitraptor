@@ -7,7 +7,8 @@
 const SONG = 'music/nescore.mp3';
 const MUSIC = { title: SONG, hangar: '', mission: SONG, special: SONG, boss: SONG, sand: 'music/rocky-flats.mp3', heat: 'music/heat-sink.mp3',
   lens: 'music/lens-flare.mp3', ashes: 'music/from-the-ashes.mp3', prism: 'music/prism-break.mp3',
-  tide: 'music/tidewater.mp3' };
+  tide: 'music/tidewater.mp3', green: 'music/greenbelt.mp3', signal: 'music/dead-signal.mp3', ashfall: 'music/ashfall.mp3', grid: 'music/deep-grid.mp3',
+  crown: 'music/violet-crown.mp3' };
 const MUSIC_LEVEL = 0.6;
 /* What the sound lab measured for each song, so effects can land on its beat and be built in its key.
    key counts up from C · loud is how far the song sits from the level the effects were made against, in dB
@@ -67,6 +68,47 @@ const SONGS = {
   [MUSIC.tide]: { bpm: 109.93, key: 4, loud: -6.32, beat0: 0.5562, through: true,
     drift: [-27, -19, -12, -8, -6, -3, -1, -1, -6, -14, -24, -38, -53, -70, -89, -105, -126, -154, -184, -222, -259, -299, -340, -384, -427, -475, -525, -577, -627, -678, -730, -781, -835, -889, -944, -1000, -1058, -1116, -1173, -1233,
       -1294, -1361, -1425, -1488, -1552, -1616, -1680, -1746, -1816, -1882, -1951, -2019, -2090, -2163, -2242, -2320, -2392, -2458, -2517, -2561, -2603, -2649, -2699, -2751, -2806, -2862, -2919, -2980, -3033, -3088, -3145, -3205, -3269, -3329, -3386, -3437] },
+  /* GREENBELT: E minor, 2:32, 144 BPM climbing to 149, so a bar is 1.67 s falling to 1.61 s. Measured in the sound lab on Dec 20. The lab heard B, the fifth, as its key;
+     the bass sits on E, so E is what is written here. Drums come in at bar 2. There are stops in bars 6 to 7, 12 to 13 and 15, and the main riff starts at bar 16 (0:27).
+     Bars 24 to 27 have gaps in the low end, bars 28 to 31 a kick on every beat, and a steady stretch runs from bar 32 (0:53) to bar 43. Bars 44 to 47 (1:13) are a breakdown,
+     and the heaviest part starts at bar 48 (1:20). The lead comes back at bar 64, bars 68 and 69 are another breakdown, and the main riff returns at bar 70.
+     Bars 84 to 87 thin out, and a long last chord lands on bar 88 (2:25). */
+  [MUSIC.green]: { bpm: 143.92, key: 4, loud: -7.14, beat0: 0.2189, through: true,
+    drift: [-1, 7, 14, 21, 26, 30, 33, 35, 38, 40, 42, 43, 37, 27, 11, -5, -20, -37, -52, -67, -84, -101, -118, -136, -155, -177, -201, -226, -257, -289, -323, -357, -392, -427, -461, -497, -529,
+      -563, -596, -631, -665, -702, -735, -770, -804, -839, -873, -909, -944, -981, -1018, -1058, -1099, -1138, -1181, -1224, -1272, -1325, -1379, -1439, -1499, -1560, -1620, -1683, -1746, -1810,
+      -1875, -1939, -2007, -2076, -2145, -2209, -2274, -2339, -2404, -2468] },
+  /* DEAD SIGNAL: E minor, 2:03, 141 BPM climbing to 144, so a bar is about 1.7 s. Measured in the sound lab on Dec 20. The riff plays alone for four bars and the drums come in
+     at bar 4. Bar 6 is a hit and a stop, and the main riff starts at bar 8 (0:14). The low end drops out for bars 14 and 15, and the biggest change of the song is bar 16 (0:27),
+     where the double kick starts. Bars 32 to 35 (0:54) are half time and sparse, the full band is back at bar 36, and the heaviest part starts at bar 40 (1:08).
+     The lead runs from bar 48 to bar 63. Bars 64 to 69 are the riff alone, with no drums, so the beat map only coasts there: the last hit, which the map puts on bar 70,
+     falls a sixteenth after it (1:58.4). */
+  [MUSIC.signal]: { bpm: 140.93, key: 4, loud: -6.19, beat0: 0.0104, through: true,
+    drift: [-3, 9, 22, 36, 48, 57, 64, 69, 70, 69, 67, 67, 65, 63, 61, 58, 55, 53, 54, 52, 48, 40, 29, 19, 6, -6, -20, -33, -48, -65, -83, -100, -118, -136, -155, -174, -194, -216, -236, -259,
+      -283, -312, -344, -377, -413, -452, -492, -535, -579, -627, -678, -727, -773, -804, -832, -860, -889, -917, -903, -895, -886] },
+  /* ASHFALL: E minor, 2:38, a steady 150 BPM from start to end, so a bar is 1.6 s. Measured in the sound lab on Dec 20. Its sections are where its arc puts them.
+     The intro is hits and stops, and the main riff starts at bar 8 (0:13). Bars 24 to 27 (0:38) are stops with a hit on each first beat, bars 28 to 31 a kick on every beat,
+     and the lead runs from bar 32 (0:51) to bar 46. Bar 47 (1:15) is a stop. Bars 48 to 55 are heavy and build, and the heaviest part starts at bar 56 (1:30).
+     Bars 72 to 75 (1:55) are a breakdown with no low end, the band is back at bar 76 and the lead at bar 80. Bars 88 to 93 start and stop, bar 95 is a hit and a silence,
+     and the last chord lands on bar 96 (2:34). */
+  [MUSIC.ashfall]: { bpm: 150, key: 4, loud: -5.74, beat0: 0.0104, through: true,
+    drift: [-1, -2, -3, -3, -2, -2, -2, -2, -1, -2, -2, -3, -3, -2, -2, -1, -1, -1, -1, -1, -1, -3, -3, -3, -2, -1, -2, -2, -2, -2, -2, -2, -2, -3, -3, -4, -4, -3, -3, -2, -1, -2, -2, -2, -2, -2,
+      -2, -3, -3, -3, -4, -3, -3, -2, -2, -2, -2, -3, -3, -4, -5, -5, -4, -3, -3, -3, -4, -4, -4, -5, -4, -5, -5, -5, -5, -5, -5, -5, -7] },
+  /* DEEP GRID: E minor, 2:15, 142 BPM climbing to 146, so a bar is 1.69 s falling to 1.64 s. Measured in the sound lab on Dec 20. The first ten bars are hits and stops.
+     The main riff starts at bar 10 (0:17) and stops for the back half of bar 21. A new part starts at bar 22 (0:37) and a steady one at bar 26, with a break at bar 35 (0:59)
+     and gaps in bars 42 and 43 (1:10). Bars 46 to 53 (1:17) are the half-time part with the loudest middle. The riff is back at bar 54, bars 66 to 69 (1:50) are a breakdown,
+     and bars 70 to 73 have the heaviest low end. Bars 74 to 77 start and stop, and the last chord comes in early, at bar 77.62 (2:09.4). */
+  [MUSIC.grid]: { bpm: 142.47, key: 4, loud: -6.23, beat0: 0.0104, through: true,
+    drift: [-3, 5, 13, 18, 25, 30, 37, 42, 42, 43, 43, 45, 48, 49, 49, 47, 45, 51, 53, 52, 49, 44, 37, 32, 23, 6, -14, -36, -59, -85, -111, -140, -174, -206, -240, -275, -311, -341, -369, -392,
+      -412, -432, -454, -477, -502, -532, -563, -597, -633, -667, -704, -745, -787, -833, -874, -916, -959, -1003, -1054, -1103, -1157, -1208, -1260, -1311, -1367, -1422, -1477] },
+  /* VIOLET CROWN: E minor, 2:44, 113 BPM climbing to 115, so a bar is 2.1 s. Measured in the sound lab on Dec 20. The riff plays alone for two bars, the groove starts at bar 4 (0:09)
+     and the main riff at bar 8 (0:18). Bar 16 (0:34) is heavier. Bar 23 ends in a stop and the lead starts at bar 24 (0:51). Bars 36 to 38 (1:17) are a build over a drum roll
+     with no low end, and bars 40 to 43 (1:25) are heavy and half time. Bars 44 to 46 are hits with gaps between them, and the heaviest part starts at bar 48 (1:42).
+     The lead comes back at bar 56 (1:58). Bars 68 and 69 fade, and bars 70 to 73 are a heavy last riff. Bar 74 (2:36.5) is one last hit, then three seconds of silence,
+     and a long chord swells in at 2:40. The map only coasts through that silence. */
+  [MUSIC.crown]: { bpm: 113.31, key: 4, loud: -6.24, beat0: 0.2752, through: true,
+    drift: [30, 85, 136, 184, 222, 252, 271, 283, 291, 295, 297, 297, 297, 297, 299, 299, 301, 301, 300, 301, 300, 300, 299, 296, 290, 280, 268, 253, 239, 221, 205, 188, 172, 153, 134, 112, 92,
+      70, 51, 31, 13, -9, -30, -52, -72, -92, -111, -131, -154, -178, -202, -226, -253, -278, -303, -329, -355, -381, -410, -438, -466, -494, -524, -552, -581, -613, -644, -678, -712, -743, -770,
+      -794, -729, -698, -650, -610, -574, -534, -492, -451, -409, -368] },
 };
 for (const k in SONGS) SONGS[k].drift = SONGS[k].drift.map(v => v / 1000);
 

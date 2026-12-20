@@ -5,7 +5,7 @@ const Synth = (() => {
 /* The take of each sound the game plays, by its name in METAL below. The sound lab marks these, and its picks are written the same way. */
 const PICKS = {
   shot: 'OFF', missile: 'FLARE', nova: 'SHOCKWAVE', hit: 'HAT', boom: 'GATED SNARE', bigboom: 'BASS DROP', hurt: 'STUTTER', charge: 'RISER', beam: 'OPEN STRING',
-  coin: 'FIFTH UP', cell: 'MINOR RISE', warn: 'SIREN', clear: 'ANTHEM', lost: 'DIVE BOMB', ui: 'TICK', ok: 'CHIP UP', no: 'BUZZ', buy: 'BOLT ON', ice: 'SPLINTER', gust: 'HOWL', zap: 'ARC', pop: 'SHIMMER',
+  coin: 'FIFTH UP', cell: 'MINOR RISE', warn: 'SIREN', clear: 'OFF', lost: 'DIVE BOMB', ui: 'TICK', ok: 'CHIP UP', no: 'BUZZ', buy: 'BOLT ON', ice: 'SPLINTER', gust: 'HOWL', zap: 'ARC', pop: 'SHIMMER',
 };
 
 /* ---------- the metal set. Produced sounds rather than bare waves: each is stacked like a drum hit (click, body, low end, tail),
@@ -118,6 +118,7 @@ const METAL = {
   clear: {
     ANTHEM: riff([[0, 0, 1.7], [2, 3, 1.7], [4, 5, 1.7], [6, 7, 1.7], [8, 12, 8]], 0.32, chord).concat([[0, 36], [1, 39], [2, 43], [3, 39], [4, 41], [5, 44], [6, 48], [7, 46], [8, 48]].map(([t, n]) => ({ w: 'p25', n, s: 1, t, d: t === 8 ? 8 : 0.9, sus: 0.4, v: 0.17, wide: 8, send: 0.2 })), [crack(0.5, { s: 1, t: 8, d: 0.2 }), snare(0.45, 2, { s: 1, t: 8 })]),
     'SHORT STAB': riff([[0, 0, 0.9], [1, 0, 0.9], [2, 12, 5]], 0.34, chord).concat([{ w: 'p25', n: 43, s: 1, t: 0, d: 1.8, v: 0.17, sus: 0.4 }, { w: 'p25', n: 48, s: 1, t: 2, d: 5, v: 0.17, sus: 0.3, wide: 8 }]),
+    OFF: [], // a boss falls while its mission's song is still playing, and a riff of its own on top of that clashes with it
   },
   lost: {
     'DIVE BOMB': [crack(0.6, { d: 0.02 }), chord([12, -24], 1.1, 0.34, { ch: [0, 7], sus: 0.4, cab: [60, [6000, 900]], send: 0.2 }), kick(0.75, 31, 1, { gl: 0.8, n: [31, -12], sus: 0.15, dist: 0.1 }), { w: 'n', f: [4000, 150], d: 1, sus: 0.05, v: 0.14 }],
