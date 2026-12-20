@@ -43,11 +43,13 @@ const FOE = {
    A boss with a `beat` belongs to a mission scripted to its song. It acts only as a line of the song arrives, that many sixteenths apart (8 is half a bar),
    so each step of a phase is one line long: a wait is a rest, and no step needs a wait after it. */
 const BOSSES = {
-  goblinChief: { name: 'GOBLIN CHIEF', hp: 240, hw: 24, hh: 12, cr: 2500, y: 0.24, sway: 0.26,
+  /* Tidewater is scripted to its song, so the Chief acts on its beats: each step below is one beat, and a wait is a beat's rest. At first it attacks every third beat.
+     Its second phase is a figure three bars long. Both keep the pace the Chief had before it was put on the beat: about 34 seconds for a new pilot's ship. */
+  goblinChief: { name: 'GOBLIN CHIEF', hp: 240, hw: 24, hh: 12, cr: 2500, y: 0.24, sway: 0.26, beat: 4,
     guns: [[-21, 12], [21, 12], [-10, 14], [10, 14]],
     phases: [
-      [['fan', 3, 0.5], ['wait', 1.3], ['twin'], ['wait', 1.1]],
-      [['fan', 5, 0.8], ['wait', 1], ['twin'], ['wait', 0.5], ['twin'], ['wait', 1], ['goblins', 4], ['wait', 1.5]]] },
+      [['fan', 3, 0.5], ['wait', 0.1], ['wait', 0.1], ['twin'], ['wait', 0.1], ['wait', 0.1]],
+      [['fan', 5, 0.8], ['wait', 0.1], ['twin'], ['twin'], ['wait', 0.1], ['wait', 0.1], ['fan', 5, 0.8], ['wait', 0.1], ['twin'], ['wait', 0.1], ['goblins', 4], ['wait', 0.1]]] },
   hillOgre: { name: 'HILL OGRE', hp: 380, hw: 27, hh: 16, cr: 3500, y: 0.26, sway: 0.3,
     guns: [[-17, 18], [17, 18]],
     phases: [
@@ -238,19 +240,30 @@ const SHOP = [
 const SEC_ORDER = ['seek', 'scat', 'lance', 'flail', 'talon'];
 const SEC_NAME = { seek: 'SEEKERS', scat: 'SCATTER', lance: 'LANCE', flail: 'ARC FLAIL', talon: 'TALON REPEATER' };
 
-/* Missions. The story behind each desc is in STORY.md; a desc fits 8 lines of 21 letters. script rows are [seconds, wave, args...]:
+/* Missions. The story behind each desc is in STORY.md; a desc fits 8 lines of 21 letters. script rows are [seconds, wave, args...], or [bar, wave, args...] in a mission
+   scripted to its song (one with `sync`: see the note above CHAPTER_THREE):
    snake dir n | vee x | pair | ogre x | dartwings n | squids n | swoop dir n | wall gapX | scorpions n dir | strafe dir | hammers n dir | hatch x y n | jellies x gap spin | owls n dir | gust dir secs   (x and y values are 0..1 across and down the screen)
    hammers and hatch come up through the ice, or through open water. A mission's snow, 0 to 1, is how thickly it falls. ash is the same for flakes of ash, some still alight,
    and haze is heat haze: how many pixels the ground sways by, a row of tiles at a time.
    look is the mission's own detail + palette; ter is its terrain: noise seed, height thresholds, sentry density, scroll speed. */
 const CHAPTER_ONE = [
+  /* Scripted to its song, Tidewater, the way Chapter Three's missions are: its rows start with a bar of the song, and a bar is 2.2 s. The waves are the ones the mission always had,
+     in the same order, moved onto the song. The warning shows at bar 30 (1:05), where the low end drops out, and the Chief settles on bar 34 (1:14), the heaviest part.
+     Bars 34 to 68 go round while it lives. When it dies the song cuts to bar 69, its last bar, and the Chief's last blast lands where the song stops dead. */
   { id: 'm1', tag: '1', name: 'TIDEWATER', look: { d: '16bit', p: 'dusk' }, lv: 1, hp: 1, bonus: 1000, boss: 'goblinChief',
+    music: 'tide', sync: { warn: 30, boss: 34, loop: [34, 69], out: 69 },
     desc: 'A BLACK DISC HAS TAKEN THE SUN, AND GOBLINS HAVE LANDED IN THE DARK. SWEEP THE COAST AND BREAK THEIR CHIEF.',
     ter: { seed: 5, th: [0.45, 0.52, 0.63], tur: 0.16, speed: 24 },
     script: [
-      [2, 'snake', -1], [6.5, 'snake', 1], [11, 'vee', 0.5], [15, 'pair'], [20, 'swoop', 1, 4], [23, 'swoop', -1, 4],
-      [28, 'vee', 0.3], [30, 'vee', 0.7], [35, 'ogre', 0.5], [41, 'snake', -1], [43, 'snake', 1], [48, 'pair'], [52, 'dartwings', 3],
-      [57, 'wall', 0.5], [62, 'ogre', 0.3], [65, 'ogre', 0.7], [71, 'vee', 0.5], [73, 'dartwings', 4]] },
+      /* bars 0 to 3, the intro: two hits with a rest after each, and a snake in each rest. Bar 4 (0:09), the groove: a vee is on the screen as it starts. */
+      [0.75, 'snake', -1], [2.75, 'snake', 1], [3.75, 'vee', 0.5], [5.75, 'pair'],
+      /* bar 8 (0:18), the main riff, after half a bar of near silence: the swoops, then three vees a bar apart */
+      [7.75, 'swoop', 1, 4], [9.25, 'swoop', -1, 4], [11.75, 'vee', 0.3], [12.75, 'vee', 0.7], [13.75, 'vee', 0.5],
+      /* bar 16 (0:35), the lead, after another stop: the first ogre is on the screen as it lands */
+      [15.5, 'ogre', 0.5], [16, 'jolt', 0.2], [18.5, 'snake', -1], [19.5, 'snake', 1], [21, 'pair'],
+      /* the end of bar 22 is a stop: dartwings dive out of it. Bars 24 to 29 (0:52), the lead melody: the heaviest stretch of the run. */
+      [22.9, 'dartwings', 3], [24.5, 'wall', 0.5], [26, 'ogre', 0.3], [27, 'ogre', 0.7], [29, 'dartwings', 4]
+      /* bars 30 to 33: the low end drops out. An empty sky and the warning. */] },
 
   { id: 'm2', tag: '2', name: 'GREENBELT', look: { d: '16bit', p: 'primary' }, need: 'm1', lv: 2, hp: 1.3, bonus: 1500, boss: 'hillOgre',
     desc: 'THE FIELDS OF VEGA ARE DYING IN THE DARK. THE HORDE HAULS SUPPLIES INLAND THROUGH THEM. EXPECT SQUIDS AND SCORPIONS.',

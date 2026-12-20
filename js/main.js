@@ -191,7 +191,7 @@ function newGame() {
 /* A sortie of mission m with what the pilot owns. A mission scripted to its song is handed the song's clock, and the song starts again from the top with it. */
 function fly(m) {
   const M = new Mission(m, G.T, G.lo, { wallet: save.credits, clock: Music.clock });
-  if (m.sync) { Music.play(musicKey()); Music.again(); }
+  if (m.sync) { Music.play(musicKey()); Music.again(); } else Music.ready('boss'); // any other mission changes song for its boss, so that one is sent for now
   return M;
 }
 function launch(m) {
@@ -682,11 +682,13 @@ function drawEnding(U) {
 }
 
 /* ---------- frame ---------- */
+const PICK_WAIT = 0.35; // seconds a mission has to stay picked in the hangar before its song is sent for
+const songOf = m => m.music || CHAPTERS[m.ch].music || (m.special ? 'special' : 'mission'); // the slot a mission flies to
 function musicKey() {
   if (G.state === 'intro') return G.intro.hit == null ? 'title' : 'hangar'; // the music dies with the sun
   if (!inFlight()) return G.state === 'title' || (G.state === 'hangar' && G.tab === 3 && ui.foot) ? 'title' : 'hangar'; // the hangar is quiet, except while a volume is being set
   if (G.mission && G.mission.boss && !G.cur.sync) return 'boss'; // a mission scripted to its song keeps that song through its boss
-  return G.cur.music || CHAPTERS[G.cur.ch].music || (G.cur.special ? 'special' : 'mission');
+  return songOf(G.cur);
 }
 function step(dt) {
   applyLook();
@@ -723,6 +725,9 @@ function step(dt) {
     if (G.state === 'play') { let own = 0; for (const k of SEC_ORDER) if (G.lo.sec[k] > 0) own++; dim('swap', own < 2); dim('nova', G.lo.nova <= 0); }
   }
   Music.play(musicKey());
+  /* Songs are fetched as they are needed. The one for the mission picked in the hangar is sent for once it has stayed picked for a moment, so it is there by launch. */
+  if (G.state !== 'hangar') G.pick = null;
+  else { const m = lookDef(); if (m !== G.pick) { G.pick = m; G.pickT = 0; } else if (G.pickT < PICK_WAIT && (G.pickT += dt) >= PICK_WAIT && isOpen(m)) Music.ready(songOf(m)); }
 }
 let last = performance.now();
 function frame(now) { const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(frame); }

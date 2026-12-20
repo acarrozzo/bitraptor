@@ -6,7 +6,8 @@
    A mission can also name its own track with `music: 'key'` in data.js. */
 const SONG = 'music/nescore.mp3';
 const MUSIC = { title: SONG, hangar: '', mission: SONG, special: SONG, boss: SONG, sand: 'music/rocky-flats.mp3', heat: 'music/heat-sink.mp3',
-  lens: 'music/lens-flare.mp3', ashes: 'music/from-the-ashes.mp3', prism: 'music/prism-break.mp3' };
+  lens: 'music/lens-flare.mp3', ashes: 'music/from-the-ashes.mp3', prism: 'music/prism-break.mp3',
+  tide: 'music/tidewater.mp3' };
 const MUSIC_LEVEL = 0.6;
 /* What the sound lab measured for each song, so effects can land on its beat and be built in its key.
    key counts up from C · loud is how far the song sits from the level the effects were made against, in dB
@@ -58,6 +59,14 @@ const SONGS = {
     drift: [-10, 13, 32, 49, 66, 81, 94, 107, 117, 126, 134, 141, 148, 152, 155, 156, 154, 152, 148, 142, 136, 131, 122, 107, 89, 67, 44, 19, -8, -33, -61, -91, -123, -156, -188, -225, -263, -304, -345, -385,
       -428, -473, -523, -573, -630, -690, -754, -822, -891, -962, -1035, -1108, -1183, -1258, -1333, -1413, -1489, -1565, -1643, -1722, -1802, -1883, -1964, -2054, -2140, -2227, -2314, -2402, -2489, -2583, -2671, -2759, -2844, -2924, -3006, -3094, -3180, -3265, -3350, -3436,
       -3521] },
+  /* TIDEWATER: E minor, 2:33, 110 BPM climbing to 113, so a bar is 2.2 s falling to 2.1 s. Measured in the sound lab on Dec 19. As in Prism Break, beat0 is one beat late:
+     the first half second is a pickup. The intro is two hits with a rest after each. The groove starts at bar 4 (0:09), the main riff at bar 8 (0:18) and the lead at bar 16 (0:35),
+     each after a short stop, with another stop at the end of bar 22. The low end drops out for bars 30 to 33 (1:05). The heaviest part starts at bar 34 (1:14), and the lead
+     comes back over it at bar 42 (1:31). Bars 54 and 55 build to a slam at bar 56 (2:00), and bars 58 and 59 are quiet. The last heavy stretch is bars 66 to 69,
+     and the song stops dead on bar 70 (2:30). */
+  [MUSIC.tide]: { bpm: 109.93, key: 4, loud: -6.32, beat0: 0.5562, through: true,
+    drift: [-27, -19, -12, -8, -6, -3, -1, -1, -6, -14, -24, -38, -53, -70, -89, -105, -126, -154, -184, -222, -259, -299, -340, -384, -427, -475, -525, -577, -627, -678, -730, -781, -835, -889, -944, -1000, -1058, -1116, -1173, -1233,
+      -1294, -1361, -1425, -1488, -1552, -1616, -1680, -1746, -1816, -1882, -1951, -2019, -2090, -2163, -2242, -2320, -2392, -2458, -2517, -2561, -2603, -2649, -2699, -2751, -2806, -2862, -2919, -2980, -3033, -3088, -3145, -3205, -3269, -3329, -3386, -3437] },
 };
 for (const k in SONGS) SONGS[k].drift = SONGS[k].drift.map(v => v / 1000);
 
@@ -67,22 +76,47 @@ const { Sfx, Music } = (() => {
   const vol = { master: 1, music: 1, fx: 1 }; // the player's three volumes, as gains; 1 is the balance the sounds were mixed at
 
   /* ---------- music ---------- */
-  const files = {}, bufs = {};
+  /* A song is fetched when the game first sees it coming (Music.ready) or needs it, and unpacked when it is to play. Only the title's song is fetched as the page opens.
+     files holds songs that have arrived and wait to be unpacked, WAITING of them at most; got is how much of each has arrived, 0 to 1.
+     bufs holds the unpacked ones. Each is about 55 MB, so only the title's song and the one last started are kept.
+     A song that was let go is fetched again when it is next wanted, which the browser answers from its own store. */
+  const files = {}, got = {}, bufs = {}, WAITING = 3;
   /* cur is what is playing: { src, buf, gain, node, t0, from, len, whole }, or { src, el } when the browser won't hand over the file.
      node started at audio time t0, at `from` seconds into the song. whole: the song goes round as one piece.
      A song that plays through can also have loop [a, b], a stretch it repeats once it gets there; next, a cut to another point that is waiting for its moment;
-     and held, where it stopped when the game paused. */
-  let key = null, want = '', cur = null;
-  const fetchSong = src => files[src] || (files[src] = fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }));
-  for (const src of new Set(Object.values(MUSIC))) if (src) fetchSong(src).catch(() => {});
-  const decode = src => bufs[src] || (bufs[src] = fetchSong(src).then(data => new Promise((ok, no) => eng.ac.decodeAudioData(data, ok, no))));
+     and held, where it stopped when the game paused. One that turned up during a pause is held at 0 and has no node yet.
+     busy is the song being fetched or unpacked to play. halted: the game is paused. */
+  let key = null, want = '', cur = null, busy = '', halted = false;
+  /* keep a promise under a name until it fails, so that a failure can be tried again */
+  const keep = (box, k, p) => { box[k] = p; p.catch(() => { if (box[k] === p) delete box[k]; }); return p; };
+  function fetchSong(src) {
+    if (files[src]) return files[src];
+    const old = Object.keys(files); if (old.length >= WAITING) delete files[old[0]];
+    got[src] = 0;
+    return keep(files, src, (async () => {
+      const r = await fetch(src); if (!r.ok) throw new Error(r.status);
+      const all = +r.headers.get('content-length'), rd = all && r.body && r.body.getReader();
+      if (!rd) { const data = await r.arrayBuffer(); got[src] = 1; return data; }
+      const parts = []; let n = 0; // read in pieces, so a wait can say how far along it is
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got[src] = Math.min(0.99, n / all); }
+      const out = new Uint8Array(n); n = 0; for (const p of parts) { out.set(p, n); n += p.length; }
+      got[src] = 1; return out.buffer;
+    })());
+  }
+  fetchSong(MUSIC.title).catch(() => {});
+  /* unpacking takes the fetched file with it, so the file is let go either way */
+  function decode(src) {
+    if (bufs[src]) return bufs[src];
+    const f = fetchSong(src);
+    return keep(bufs, src, f.then(data => new Promise((ok, no) => eng.ac.decodeAudioData(data, ok, no))).finally(() => { if (files[src] === f) delete files[src]; }));
+  }
   /* a node playing c's song from `from` seconds in, starting at audio time `at` */
   function spin(c, at, from, loop) {
     const node = eng.ac.createBufferSource(); node.buffer = c.buf; node.connect(c.gain);
     if (c.whole) node.loop = true; else if (loop) { node.loop = true; node.loopStart = loop[0]; node.loopEnd = loop[1]; }
     node.start(at, Math.min(from, c.len)); return node;
   }
-  function quiet(node, t) { try { node.stop(t); } catch (e) { /* it had ended by itself */ } }
+  function quiet(node, t) { if (node) try { node.stop(t); } catch (e) { /* it had ended by itself */ } }
   function stop() {
     const c = cur; cur = null; if (!c) return;
     if (c.el) { c.el.pause(); return; }
@@ -90,11 +124,17 @@ const { Sfx, Music } = (() => {
   }
   function start() {
     const src = want; if (!eng || !src || cur) return;
+    busy = src;
     decode(src).then(buf => {
+      if (busy === src) busy = '';
       if (want !== src || cur) return; // something else was asked for while this loaded
       const song = SONGS[src], c = { src, buf, gain: eng.ac.createGain(), t0: eng.ac.currentTime + 0.03, from: 0, len: buf.duration, whole: !(song && song.through) };
-      c.gain.connect(eng.musicIn); c.node = spin(c, c.t0, 0); cur = c; tune(song);
+      c.gain.connect(eng.musicIn);
+      if (halted && !c.whole) c.held = 0; else c.node = spin(c, c.t0, 0); // a song that pauses with the game, turning up during a pause, starts when the game does
+      cur = c; tune(song);
+      for (const s in bufs) if (s !== src && s !== MUSIC.title) delete bufs[s];
     }, () => { // a page opened straight from disk can't read files, so the song plays through a plain audio element: no ducking and no beat
+      if (busy === src) busy = '';
       if (want !== src || cur) return;
       const el = new Audio(src); el.loop = true; el.muted = muted; cur = { src, el }; levels(); el.play().catch(() => {});
     });
@@ -191,20 +231,23 @@ const { Sfx, Music } = (() => {
   };
   for (const id in Synth.PICKS) if (!Sfx[id]) Sfx[id] = () => play(id);
 
-  const playing = () => cur && cur.node ? cur : null; // a song under the game's own clock, which the audio element is not
+  const playing = () => cur && cur.buf ? cur : null; // a song under the game's own clock, which the audio element is not
   const Music = {
     play(k) {
-      if (k === key) return; key = k;
+      if (k === key) return; key = k; halted = false;
       const src = MUSIC[k] || ''; if (src && src === want) return; // the same song carries on, so a boss arriving doesn't restart it
       want = src; stop(); start();
     },
     /* the same song again, from the top: a mission scripted to its song starts them together */
-    again() { if (!want) return; stop(); start(); },
+    again() { halted = false; if (!want) return; stop(); start(); },
+    /* start fetching a slot's song before it is wanted, so that it is there when it is */
+    ready(k) { const src = MUSIC[k]; if (src && !bufs[src]) fetchSong(src).catch(() => {}); },
     /* browsers only start audio after a click or key press; call this from those handlers */
     kick() { if (cur && cur.el && cur.el.paused) cur.el.play().catch(() => {}); else start(); },
     setMuted(m) { muted = m; levels(); },
     /* Stop a play-through song where it is, and carry on from there: such a song pauses with the game. The others play on. */
     hold(on) {
+      halted = !!on;
       const c = playing(); if (!c || c.whole || (c.held != null) === !!on) return;
       const now = eng.ac.currentTime;
       if (on) {
@@ -214,10 +257,13 @@ const { Sfx, Music } = (() => {
     },
     /* For a mission scripted to its song. All of these are in seconds of the song, and say nothing unless a play-through song is playing.
        pos: where the song is, or null. line: how many lines, `unit` sixteenths apart, it has passed.
-       loop: from here on, repeat the stretch between a and b; false if it can't yet, while a cut is still on its way. leave: at the next line, `unit` sixteenths apart, cut to `to` and play on to the end; returns the seconds until that cut. */
+       cutting: a cut asked for with leave has not happened yet. loop: from here on, repeat the stretch between a and b; false if it can't yet, while a cut is still on its way. leave: at the next line, `unit` sixteenths apart, cut to `to` and play on to the end; returns the seconds until that cut.
+       loading: while the song that is wanted is still being fetched or unpacked, how much of it has arrived, 0 to 1; null when none is on its way. */
     clock: {
+      loading() { return busy && busy === want && !cur ? got[busy] || 0 : null; },
       pos() { const c = playing(); return c && !c.whole ? posAt(eng.ac.currentTime) : null; },
       line(unit) { const c = playing(), s = c && SONGS[c.src]; return s ? Synth.lineIndex(s, posAt(eng.ac.currentTime), unit) : null; },
+      cutting() { const c = playing(); return !!(c && c.next); },
       loop(a, b) { const c = playing(); if (!c || c.whole || c.next) return false; c.loop = [a, b]; if (c.held == null) { c.node.loop = true; c.node.loopStart = a; c.node.loopEnd = b; } return true; },
       leave(to, unit) {
         const c = playing(); if (!c || c.whole || c.next) return null;

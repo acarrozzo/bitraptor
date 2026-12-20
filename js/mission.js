@@ -29,6 +29,9 @@ const FALCON = { cross: 1.25, sp: 250 };
 const CURTAIN = { step: 12, gap: 22, sp: 62, near: 40, far: 90 };
 /* A boss that turns between phases: seconds the turn takes where there is no song to time it, and seconds it has to wait for the song's next bar line, on average. */
 const TURN = { len: 2.4, wait: 0.8 };
+/* How long a mission scripted to its song waits for the song, in seconds: load while it is still being fetched or unpacked, start when nothing says it is coming.
+   say: how long the wait has to last before the screen mentions it. */
+const WAIT = { start: 0.25, load: 20, say: 0.4 };
 
 class Mission {
   constructor(def, T, lo, opts) {
@@ -59,7 +62,7 @@ class Mission {
     this.script = def.sync ? def.script.map(e => [bar(e[0])].concat(e.slice(1))) : def.script;
     this.cue = def.sync ? { warn: bar(def.sync.warn), boss: bar(def.sync.boss), loop: def.sync.loop.map(bar), out: bar(def.sync.out), after: bar(def.sync.out + 1) - bar(def.sync.out),
       stages: (def.sync.stages || []).map(g => g && { via: g.via.map(bar), loop: g.loop.map(bar) }) } : null; // stages: the stretch a boss turns in, and the one that then repeats, for each phase after the first
-    this.map = map; this.clock = def.sync && !this.attract && opts.clock || null; this.songT = 0; this.wait = 0; this.at = 0; this.flip = 0; this.faking = false; // at: seconds into the script, read once a frame
+    this.map = map; this.clock = def.sync && !this.attract && opts.clock || null; this.songT = 0; this.wait = 0; this.tuning = null; this.at = 0; this.flip = 0; this.faking = false; // at: seconds into the script, read once a frame
     this.stats = { kills: 0, total: 0, earned: 0, downed: {} }; // downed counts kills by enemy type, for the hangar's Intel files
     this.input = { x: VW / 2, y: VH * 0.82, ptr: false, kx: 0, ky: 0, fire: true, nova: false };
     this.shake = 0; this.novaT = 0; this.nx = 0; this.ny = 0; this.beam = null;
@@ -164,7 +167,7 @@ class Mission {
       /* a band of light crosses the screen from one side, taking b bars of the song */
       case 'glare': this.shine(a || 1, b || 2); break;
       /* the ground shakes, for a hit in the music */
-      case 'jolt': this.shake = Math.max(this.shake, a || 0.3); break;
+      case 'jolt': if (!this.attract) this.shake = Math.max(this.shake, a || 0.3); break; // not behind the title or the hangar, where the mission is only a backdrop
       /* b credit chips fall in a row at a, and a repair cell with them unless d is 0 */
       case 'cache': { const x = VW * (a == null ? 0.5 : a), n = b || 4; for (let i = 0; i < n; i++) this.picks.push({ k: 'coin', x: x + (i - (n - 1) / 2) * 16, y: -6 - 5 * (i & 1), vx: 0, vy: 30 }); if (d !== 0) this.picks.push({ k: 'cell', x, y: -22, vx: 0, vy: 30 }); break; }
       case 'snake': { const n = b || 5; for (let i = 0; i < n; i++) this.foe('goblin', { mode: 'snake', dir: a || -1, delay: i * 0.32, fire: quiet() ? 99 : 0.9 + r() * 1.2 }); break; }
@@ -254,12 +257,21 @@ class Mission {
   /* how long a boss takes to fly in and settle, so one scripted to a song can leave early and arrive on its bar */
   flyIn() { const D = BOSSES[this.def.boss]; return (VH * D.y + D.hh + 12) / 42; }
   /* Seconds into the script: the song's own clock when the mission is scripted to it, the frame clock otherwise.
-     A song that stops, or has not started after two seconds, is given up on, and the mission carries on by the frame clock from where it was. */
+     A song that stops is given up on, and the mission carries on by the frame clock from where it was. */
   now() {
     if (!this.clock) return this.time - this.t0;
-    const p = this.clock.pos(); if (p != null) { this.songT = p; this.wait = 0; return p; }
-    if (this.songT > 0 || (this.wait += 1 / 60) > 2) { this.t0 = this.time - this.songT; this.clock = null; return this.songT; }
-    return 0;
+    const p = this.clock.pos(); if (p != null) { this.songT = p; return p; }
+    this.t0 = this.time - this.songT; this.clock = null; return this.songT;
+  }
+  /* True while a mission scripted to its song waits for the song to start. Nothing moves until it does, so the ground lies under the same bar on every flight.
+     A song still being fetched or unpacked is given WAIT.load seconds, and `tuning` is how much of it has arrived, 0 to 1, for the screen to say; any other, WAIT.start.
+     Past that the mission flies without it, by the frame clock. */
+  waiting(dt) {
+    this.tuning = null;
+    if (!this.clock || this.songT > 0 || this.clock.pos() != null) return false;
+    const got = this.clock.loading();
+    if ((this.wait += dt) > (got == null ? WAIT.start : WAIT.load)) { this.clock = null; return false; }
+    this.tuning = got; return true;
   }
   /* The Kraken's head can't be hurt while it has an arm up, or one on the way. */
   guarded(b) { return !!b.def.arms && (b.armed !== b.phase || this.cracks.some(c => c.arm && !c.open) || this.foes.some(f => f.type === 'krakenArm' && !f.gone)); }
@@ -396,11 +408,11 @@ class Mission {
   /* The turn itself. The song's own clock has the last word on when it ends, so the new phase starts on the music even if the game has dropped frames. Returns nothing: it ends itself. */
   turning(b, dt) {
     const u = b.turning, g = u.g, D = b.def; u.t += dt;
-    if (g && this.clock && !u.cut) {
+    if (g && this.clock) {
       const pos = this.clock.pos();
-      if (pos != null && pos >= g.via[0] - 0.02 && pos < g.via[1]) u.wait = u.t + (g.via[1] - pos) - u.len; // once the song is in the quiet stretch, it says how long is left
+      if (pos != null && pos >= g.via[0] - 0.02 && pos < g.via[1]) u.wait = u.t + (g.via[1] - pos) - u.len; // while the song is in the quiet stretch, it says how long is left
       /* where the quiet stretch does not run into the one that repeats next, the song is cut across at the bar line that ends it */
-      if (Math.abs(g.via[1] - g.loop[0]) > 0.01 && u.wait + u.len - u.t < this.barLen() / 2) { const d = this.clock.leave(g.loop[0], 16); if (d != null) { u.cut = true; u.wait = u.t + d - u.len; } }
+      if (!u.cut && Math.abs(g.via[1] - g.loop[0]) > 0.01 && u.wait + u.len - u.t < this.barLen() / 2 && this.clock.leave(g.loop[0], 16) != null) u.cut = true;
     }
     const left = u.wait + u.len - u.t, q = clamp(u.t / 0.6, 0, 1);
     if (D.turn === 'ashes') { // it sinks where it fell, and its ash stirs as the time runs out
@@ -482,6 +494,8 @@ class Mission {
     /* the stretch of the song its phase repeats: asked for until the song takes it, since a cut that is still on its way has to land first */
     if (b.loop && b.dying <= 0 && this.clock && this.clock.loop(b.loop[0], b.loop[1])) b.loop = null;
     if (b.dying > 0) {
+      /* scripted to a song: once the song has cut to its ending, its own clock says when the last blast is due, so the blast lands on the music even if the game has dropped frames */
+      if (this.cue && this.clock && !this.clock.cutting()) { const pos = this.clock.pos(), due = this.cue.out + this.cue.after; if (pos != null && pos >= this.cue.out - 0.02 && pos < due) b.dying = due - pos + dt; }
       b.dying -= dt; b.bt -= dt; b.y += 6 * dt;
       if (b.bt <= 0) { b.bt = 0.1; this.booms.push({ x: b.x + (this.rng() - 0.5) * D.hw * 2.2, y: b.y + (this.rng() - 0.5) * D.hh * 2.2, t: 0, k: this.rng() < 0.3 ? 'l' : 'm' }); this.fx('boom', false); this.shake = Math.max(this.shake, 0.12); }
       if (b.dying <= 0) {
@@ -494,7 +508,8 @@ class Mission {
       return;
     }
     const hy = VH * D.y;
-    if (b.in) { b.y = Math.min(hy, b.y + 42 * dt); if (b.y >= hy) { b.in = false; b.t0 = b.t; } }
+    /* it flies in at a steady pace; scripted to a song, where it is depends on how far off its bar is, so it settles on the bar whatever the frame rate */
+    if (b.in) { b.y = this.cue && this.at < this.cue.boss ? Math.min(hy, hy - 42 * (this.cue.boss - this.at)) : Math.min(hy, b.y + 42 * dt); if (b.y >= hy) { b.in = false; b.t0 = b.t; } }
     else {
       if (b.turning) { this.turning(b, dt); return; }
       const ph = Math.min(D.phases.length - 1, Math.floor((1 - b.hp / b.max) * D.phases.length + 1e-6));
@@ -647,6 +662,7 @@ class Mission {
 
   update(dt) {
     const p = this.p;
+    if (this.waiting(dt)) return;
     this.time += dt; this.scroll += this.def.ter.speed * dt; this.syncTerrain();
     if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
     if (this.shake > 0) this.shake -= dt;
@@ -1053,6 +1069,11 @@ class Mission {
     if (this.def.survive && this.phase === 'run') {
       const s = 'HOLD ' + Math.max(0, Math.ceil(this.def.survive - this.at));
       big(s, (VW - textW(s)) >> 1, 18, H.fg);
+    }
+    /* waiting for the song: say so once the wait is long enough to notice, with how much has arrived while it is still arriving */
+    if (this.tuning != null && this.wait > WAIT.say) {
+      const s = 'LOADING SONG' + (this.tuning > 0 && this.tuning < 1 ? ' ' + Math.round(this.tuning * 100) + '%' : '');
+      sm(s, (VW - tinyW(s)) >> 1, 120, H.fg); // under the mission's title card, which stays up through the wait
     }
     if (this.banner) {
       const bn = this.banner;

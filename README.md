@@ -159,6 +159,13 @@ The game has slots for title, hangar, mission, special and boss tracks. NESCORE,
 
 To add a track, put an MP3 in `music/` and name it in the `MUSIC` table at the top of `js/audio.js`. An empty slot stays silent. A mission can also name its own track with a `music` key in `data.js`.
 
+Songs are fetched as they are needed, so adding more does not slow the page's first load:
+
+- Only the title's song is fetched when the page opens.
+- A mission's song is fetched once the mission has stayed picked in the hangar for a third of a second, or at launch if it was never picked.
+- A mission scripted to its song stands still until the song starts, so the two always begin together. If that takes more than 0.4 s the screen says `LOADING SONG`, with a percentage while the file is arriving. After 20 seconds (`WAIT` in `js/mission.js`), or at once if the file can't be had, the mission flies without its song's clock.
+- An unpacked song takes about 55 MB of memory, so only two are kept: the title's song and the one last started. A song that was let go is fetched again when it is next wanted, which the browser answers from its own cache.
+
 ### A mission scripted to its song
 
 Sand and Shadow, the first mission of Chapter Three, is built around its song, Rocky Flats (`music/rocky-flats.mp3`, the `sand` slot). Its waves arrive on the song's bars, the boss settles on the song's biggest hit and attacks on its half bars, and the song ends with the fight.
@@ -175,13 +182,18 @@ The other three missions of the chapter are built the same way, each around its 
 
 Lens Flare and Prism Break run at about 108 BPM, not 145, so their bars are 2.2 s long. In both, the first beat the sound lab finds is not the first beat of a bar, so `beat0` in their entries was moved by one beat to put the bar lines where the chords change. Check this for any new song before scripting to it: if the song's sections start a beat away from the map's bar lines, move `beat0` by that beat.
 
+Tidewater, the first mission of the game, has been moved onto its own song the same way (`music/tidewater.mp3`, the `tide` slot), as the first of Chapters One and Two to get one. Its waves are the ones it always had, in the same order, placed on the song's bars. The Goblin Chief settles on the heaviest part, at bar 34 (1:14), which is ten seconds sooner than before, and its last blast lands where the song stops dead.
+
+To move an existing mission onto a song: measure the song, find the bar its boss section starts on, and write the mission's rows as bars, keeping the waves and their order and letting the song's stops fall between groups of them. To put its boss on the beat, give it a `beat` and write each wait as a rest of one line, then compare the fight's length and the shield lost with a scripted pilot before and after, since the pace should not change.
+
 A mission becomes one of these with two keys in `js/data.js`: `music`, naming the slot, and `sync`. Its script rows then start with a bar of the song in place of seconds, counted from 0 with four beats to the bar, so `7.75` is one beat before bar 8. `sync` holds four moments, also in bars: `warn`, when the warning shows; `boss`, the bar the boss settles on; `loop`, the stretch that repeats for as long as the boss lives; and `out`, where the song cuts to when the boss dies. Its last blast lands one bar after that cut. Give the boss a `beat` in `BOSSES` and each step of its attack waits for a line of the song, that many sixteenths apart. `beat` can be a list, one for each phase: the Phoenix acts on the half bars in its first life and on every beat in its second.
 
 A boss with a `turn` can also move the song along as the fight goes. `sync.stages` has one entry for each phase after the first, `{ via: [a, b], loop: [c, d] }`. When the boss reaches that phase it stops and can't be hurt, the song cuts to bar `a` at its next bar line and plays to bar `b`, and the new phase starts there, with bars `c` to `d` repeating from then on. If `b` is not `c`, the song cuts once more, from `b` to `c`. The song's own clock decides when the phase starts, so it lands on the bar even if the game drops frames.
 
 The song needs an entry in `SONGS` in `js/audio.js` with `through: true`, which makes it play once from start to end. Its beat map turns bars into seconds, so rows stay on the music even where the song changes tempo, as Rocky Flats does. The mission then runs on the song's clock:
 
-- The song starts again from the top whenever the mission starts, and pauses with the game.
+- The song starts again from the top whenever the mission starts, and pauses with the game. The mission waits for it: nothing moves until the song does.
+- The boss's arrival, the turns between its phases and its last blast are all timed by the song's own clock, so they land on their bars even when the game drops frames.
 - With no sound, or if the song fails to load, the same script runs on the frame clock.
 - To find a song's bars, measure it in the sound lab for its entry, then count: bar `n` starts at sixteenth `16 * n`, and `Synth.lineTime(SONGS[...], 16 * n)` in the browser console gives its time.
 
