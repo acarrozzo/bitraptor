@@ -157,6 +157,8 @@ The armory and intel lists scroll once they outgrow the panel. The mouse wheel w
 
 The game has slots for title, hangar, mission, special and boss tracks. NESCORE, made with Suno, fills all of them for now except the hangar, which is silent. It is `music/nescore.mp3`. When two slots share a song it plays on without restarting, so it runs straight from a mission into its boss.
 
+Every mission of Chapters One, Two and Three now names a song of its own, sixteen in all, so the mission, special and boss slots are only what a new mission plays until it has one.
+
 To add a track, put an MP3 in `music/` and name it in the `MUSIC` table at the top of `js/audio.js`. An empty slot stays silent. A mission can also name its own track with a `music` key in `data.js`.
 
 Songs are fetched as they are needed, so adding more does not slow the page's first load:
@@ -217,6 +219,41 @@ To move an existing mission onto a song:
 5. Compare the mission before and after with a scripted pilot: games won, shield lost in the run and in the fight, and how long the fight lasts.
 
 The pilot's numbers move a lot by themselves. Violet Crown's waves each moved by less than a second, and its averages still shifted by half a shield unit and seven wins in 84. So fly at least 84 flights for each setup (four pilots, seven small shifts of where each one looks, three reaction speeds), and read a difference under one shield unit or under about eight wins in 84 as no change. To tell what the boss's new timing did from what the waves did, also fly the new waves against the old boss.
+
+Chapter Two's five missions are on their own songs too, with the same waves in the same order. All five songs are in F sharp minor, and all but Black Ice speed up as they go, by up to ten beats a minute. In each one the warning shows over the song's breakdown and the boss settles on the heavy part that follows it.
+
+| Mission | Song | Boss settles | It used to settle at | Its last blast lands on |
+|---|---|---|---|---|
+| Cold Boot | `music/cold-boot.mp3`, the `boot` slot | Bar 68 (1:51), as the low end comes back in half time | 1:45 | Bar 90, a long last chord |
+| Black Ice | `music/black-ice.mp3`, the `ice` slot | Bar 64 (1:42), the last riff, straight after a one-bar stop | 1:44 | Bar 90, the last hit |
+| White Noise | `music/white-noise.mp3`, the `noise` slot | Bar 64 (1:44), the heaviest part | 1:29 | Bar 80, the hit the band drops out on. The song has no last chord: the riff plays out alone after it |
+| Icebreaker | `music/icebreaker.mp3`, the `breaker` slot | Bar 76 (2:06), a steady chug | 1:47 | Bar 88.75, where the last chord comes in a beat early |
+| The Deep | `music/the-deep.mp3`, the `deep` slot | Bar 32 (0:53), the song's big drop | 1:11 | Half way through bar 108, the last hit of the song |
+
+- **White Noise and Icebreaker** have their bosses fifteen and nineteen seconds later than before, so their waves are spread a fifth wider.
+- **The Deep** has the Kraken eighteen seconds sooner, on the drop, so its eighteen waves sit about a quarter closer together. The fight then has nearly two minutes of song, bars 32 to 103, before any of it repeats.
+- **Icebreaker** opens on a one-beat pickup, so its `beat0` was moved by a beat, as in Prism Break and Tidewater.
+- **A crack in the ice** takes a second to open, which is 0.6 of a bar in these songs. A `hammers` or `hatch` row at `x.4` breaks the ice on the bar line after it.
+
+The five bosses act on the beat, as Chapter One's do:
+
+| Boss | Beats in each phase's figure |
+|---|---|
+| Heavy Walrus | 12, 18 |
+| Great White | 10 and a dive, 17 and two dives |
+| Banshee | 18, 24 |
+| Yeti | 18, 28 |
+| The Kraken | 12, 18, 28 |
+
+Their own moves keep time as well, through `lineLen` and `onLine` in `js/mission.js`:
+
+- **Slam and lob:** the holes of a slam and the boulders of a lob open one to a beat, the first on the third beat after the throw.
+- **Fade:** four beats from going to being back.
+- **Leap:** two beats in the air, down on the beat, and free on the next, so three beats in a figure.
+- **Arms:** three beats to raise, and that step is one beat's rest once they are up.
+- **Dive:** as long as the chase makes it. The boss carries on from the first beat after it is home, so a figure with a dive in it has no fixed length.
+
+A scripted pilot for this chapter has to fly up and down as well as across, and read what the ice does: a crack about to open, the lane a hammerhead will charge along, the spark between two jellyfish, and the row an arm is about to strike. Flown 84 times a setup, before and after, it found no change in any of the five missions. A longer run does meet more ground guns (Icebreaker's went from 64 to 71), but thinning them to match made no difference the pilot could measure, so `tur` was left alone.
 
 A mission becomes one of these with two keys in `js/data.js`: `music`, naming the slot, and `sync`. Its script rows then start with a bar of the song in place of seconds, counted from 0 with four beats to the bar, so `7.75` is one beat before bar 8. `sync` holds four moments, also in bars: `warn`, when the warning shows; `boss`, the bar the boss settles on; `loop`, the stretch that repeats for as long as the boss lives; and `out`, where the song cuts to when the boss dies. Its last blast lands one bar after that cut. Give the boss a `beat` in `BOSSES` and each step of its attack waits for a line of the song, that many sixteenths apart. `beat` can be a list, one for each phase: the Phoenix acts on the half bars in its first life and on every beat in its second.
 

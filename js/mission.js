@@ -334,16 +334,16 @@ class Mission {
       case 'dartwings': this.wave('dartwings', a); break;
       case 'hammers': this.wave('hammers', a, b.x < VW / 2 ? 1 : -1); break;
       /* the boss drops its weight on the ice, and it gives way around the player, a ring of shot out of each hole */
-      case 'slam': b.jolt = 0.3; this.shake = 0.3; this.fx('boom', true);
-        for (let i = 0; i < a; i++) { const ox = i ? (this.rng() - 0.5) * 150 : 0, oy = i ? (this.rng() - 0.5) * 60 : 0; this.crack(0.15 + i * 0.4, 12, () => [this.p.x + ox, Math.max(VH * 0.5, this.p.y + oy)], (x, y) => this.ring(x, y, 6, 64 * u, this.rng() * 6)); }
-        b.pt = 0.6; return;
+      case 'slam': { b.jolt = 0.3; this.shake = 0.3; this.fx('boom', true); const L = this.lineLen(b);
+        for (let i = 0; i < a; i++) { const ox = i ? (this.rng() - 0.5) * 150 : 0, oy = i ? (this.rng() - 0.5) * 60 : 0; this.crack(L ? this.onLine(L, i) : 0.15 + i * 0.4, 12, () => [this.p.x + ox, Math.max(VH * 0.5, this.p.y + oy)], (x, y) => this.ring(x, y, 6, 64 * u, this.rng() * 6)); }
+        b.pt = L ? 0.25 : 0.6; return; }
       case 'owls': this.wave('owls', a, b.x < VW / 2 ? 1 : -1); break;
       case 'jellies': this.wave('jellies', 0.3 + 0.4 * this.rng(), 110, a); break;
       /* a scream: a ring of shot, and a wind that shoves the player away */
       case 'scream': this.ring(b.x, b.y, a, 74 * u, b.t); this.blow(this.p.x < b.x ? -1 : 1, c || 2); b.scream = 0.7; break;
       /* boulders land where the player was, and shatter */
-      case 'lob': for (let i = 0; i < a; i++) { const s = i & 1 ? 1 : -1, ox = i ? (this.rng() - 0.5) * 70 : 0; this.crack(i * 0.5, 11, () => [this.p.x + ox, this.p.y], (x, y) => this.ring(x, y, 5, 70 * u, this.rng() * 6)).rock = () => [b.x + s * D.hw * 0.8, b.y + D.hh * 0.6]; } b.pt = 0.4; return;
-      case 'arms': if (b.armed === b.phase) { b.pt = 0.05; return; } b.armed = b.phase; this.raiseArms(b, a); b.pt = 1.2; return;
+      case 'lob': { const L = this.lineLen(b); for (let i = 0; i < a; i++) { const s = i & 1 ? 1 : -1, ox = i ? (this.rng() - 0.5) * 70 : 0; this.crack(L ? this.onLine(L, i) : i * 0.5, 11, () => [this.p.x + ox, this.p.y], (x, y) => this.ring(x, y, 5, 70 * u, this.rng() * 6)).rock = () => [b.x + s * D.hw * 0.8, b.y + D.hh * 0.6]; } b.pt = L ? 0.25 : 0.4; return; }
+      case 'arms': if (b.armed === b.phase) { b.pt = 0.05; return; } b.armed = b.phase; this.raiseArms(b, a); b.pt = this.lineLen(b) ? 1 : 1.2; return; // on the beat: three of its lines, and once they are up this step is a line's rest
       case 'dive': case 'fade': case 'leap': b.move = this[k](b, u); return;
       /* The eye warms up, then fires. A boss on the beat warms up for two of its lines, so the beam itself starts on a line of the song. */
       case 'beam': { const warm = D.beat && this.map ? this.barLen() * this.beat(b) / 8 : BEAM.warm; b.beam = { warm, len: warm, t: BEAM.fire, w: 0 }; b.pt = warm + BEAM.fire; this.fx('charge'); return; }
@@ -366,11 +366,11 @@ class Mission {
       return false;
     };
   }
-  /* out of sight, then back somewhere else */
+  /* out of sight, then back somewhere else. A boss on the beat is gone and back in four of its lines, less a moment, so what it does next comes on the fourth. */
   fade(b) {
-    let t = 0, gone = false;
+    let t = 0, gone = false; const L = this.lineLen(b), k = L ? (L * 4 - 0.06) / 1.6 : 1;
     return dt => {
-      t += dt; b.ghost = t < 0.5 ? t / 0.5 : t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.5); b.out = b.ghost > 0.5;
+      t += dt / k; b.ghost = t < 0.5 ? t / 0.5 : t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.5); b.out = b.ghost > 0.5;
       if (!gone && t >= 0.5) { gone = true; const old = b.cx; do b.cx = VW * (0.2 + 0.6 * this.rng()); while (Math.abs(b.cx - old) < 70); b.x = b.cx; b.y = VH * (0.2 + 0.2 * this.rng()); }
       if (gone && t < 1.2 && this.rng() < dt * 24) this.spark(b.x + (this.rng() - 0.5) * 30, b.y + (this.rng() - 0.5) * 30, 1); // a glimmer where it is coming back
       if (t < 1.6) return false; b.ease = 1.2; b.t0 = b.t; return true;
@@ -394,6 +394,11 @@ class Mission {
   }
   /* how many sixteenths lie between a boss's actions in the phase it is in */
   beat(b) { const v = b.def.beat; return Array.isArray(v) ? v[Math.min(v.length - 1, b.phase)] : v; }
+  /* seconds from one of a boss's lines to the next, where the song is now; 0 for a boss that is not on the beat */
+  lineLen(b) { return b.def.beat && this.map ? this.barLen() * this.beat(b) / 16 : 0; }
+  /* The delay that makes a crack open on a line of the song: the third line after now for the first, and one line later for each one after it.
+     A crack takes CRACK.warm to open, and three lines is the first that leaves it that long at any tempo here. */
+  onLine(L, i) { return Math.max(0, (3 + i) * L - CRACK.warm); }
   /* A boss with a `turn` reaches a new phase. It stops, everything it threw goes, and it can't be hurt until the turn is over. Scripted to a song, the song cuts to the quiet
      stretch for that phase at its next bar line, and the turn lasts until that stretch ends. */
   turn(b, ph) {
@@ -426,11 +431,11 @@ class Mission {
       b.ghost = 0; b.x = u.x0; b.y = VH * D.y; b.ease = 1; this.spark(b.x, b.y, 26); this.booms.push({ x: b.x, y: b.y, t: 0, k: 'l' }); this.ring(b.x, b.y, 16, 74 * this.bsp, this.rng() * 6); this.say('WARNING', D.name + ' RISES', 2); b.pt = 0.8; // a ring of fire as it comes up, and a moment before it starts
     } else b.move = this.split(b, D.copies[b.phase], true);
   }
-  /* a jump to the other side, which breaks the ice where it lands */
+  /* a jump to the other side, which breaks the ice where it lands. A boss on the beat is in the air for two of its lines, so it comes down on one. */
   leap(b, u) {
-    let t = 0; const x0 = b.x, y0 = b.y; b.cx = VW * (b.cx < VW / 2 ? 0.7 : 0.3);
+    let t = 0; const x0 = b.x, y0 = b.y, L = this.lineLen(b), len = L ? L * 2 - 0.04 : 0.75; b.cx = VW * (b.cx < VW / 2 ? 0.7 : 0.3);
     return dt => {
-      t += dt / 0.75; const q = Math.min(1, t); b.x = lerp(x0, b.cx, q); b.y = lerp(y0, VH * b.def.y, q) - Math.sin(q * Math.PI) * 26; if (q < 1) return false;
+      t += dt / len; const q = Math.min(1, t); b.x = lerp(x0, b.cx, q); b.y = lerp(y0, VH * b.def.y, q) - Math.sin(q * Math.PI) * 26; if (q < 1) return false;
       b.t0 = b.t; b.ease = 0.6; this.bossStep(b, ['slam', b.phase ? 3 : 2]); return true;
     };
   }

@@ -82,32 +82,37 @@ const BOSSES = {
       [['fan', 5, 0.9], REST, ['twin', 130], REST, ['ring', 12], REST, REST], // 7
       [['spiral', 2.5, 0.07], REST, ['stream', 1.5, 0.1], REST, ['goblins', 5], REST], // 12, three bars
       [['ring', 16], REST, ['ring', 16], ['fan', 7, 1.4], REST, ['spiral', 3, 0.055], ['dartwings', 5], REST, REST]] }, // 14
-  heavyWalrus: { name: 'HEAVY WALRUS', hp: 280, hw: 29, hh: 18, cr: 7000, y: 0.24, sway: 0.2,
+  /* Chapter Two's five are on the beat of their songs too, at the pace they always kept. A beat is 0.4 s in all five songs. What is new to them:
+     the holes of a slam and the boulders of a lob open one to a beat, the first on the third beat after the throw. A fade takes four beats. A leap is two beats in the air,
+     comes down on the beat, and is free on the next. Raising arms takes three beats, and that step is one beat's rest once they are up. A dive is as long as the chase
+     makes it, and the boss carries on from the first beat after it is home.
+     The number after each phase is how many beats its figure takes to come round, not counting a dive. */
+  heavyWalrus: { name: 'HEAVY WALRUS', hp: 280, hw: 29, hh: 18, cr: 7000, y: 0.24, sway: 0.2, beat: 4,
     guns: [[-26, 14], [26, 14], [-6, 22], [6, 22]],
     phases: [
-      [['fan', 3, 0.6], ['wait', 1], ['slam', 2], ['wait', 1.6], ['twin', 120], ['wait', 0.9]],
-      [['slam', 4], ['wait', 2], ['twin', 120], ['wait', 0.7], ['hammers', 2], ['wait', 2.2], ['ring', 12], ['wait', 1]]] },
-  greatWhite: { name: 'GREAT WHITE', hp: 420, hw: 14, hh: 25, cr: 7500, y: 0.25, sway: 0.3,
+      [['fan', 3, 0.6], REST, REST, ['slam', 2], REST, REST, REST, REST, ['twin', 120], REST, REST, REST], // 12, three bars
+      [['slam', 4], REST, REST, REST, REST, REST, ['twin', 120], REST, REST, ['hammers', 2], REST, REST, REST, REST, REST, ['ring', 12], REST, REST]] }, // 18
+  greatWhite: { name: 'GREAT WHITE', hp: 420, hw: 14, hh: 25, cr: 7500, y: 0.25, sway: 0.3, beat: 4,
     guns: [[-9, 22], [9, 22]],
     phases: [
-      [['fan', 5, 0.9], ['wait', 0.9], ['twin', 140], ['wait', 0.4], ['twin', 140], ['wait', 0.8], ['dive'], ['wait', 1]],
-      [['dive'], ['wait', 0.8], ['hammers', 2], ['wait', 1.2], ['stream', 1.4, 0.12], ['wait', 0.8], ['dive'], ['wait', 0.6], ['fan', 7, 1.2], ['wait', 1]]] },
-  banshee: { name: 'BANSHEE', hp: 620, hw: 14, hh: 19, cr: 8000, y: 0.27, sway: 0.08,
+      [['fan', 5, 0.9], REST, REST, ['twin', 140], REST, ['twin', 140], REST, ['dive'], REST, REST], // 10 and a dive
+      [['dive'], REST, REST, ['hammers', 2], REST, REST, REST, ['stream', 1.5, 0.12], REST, REST, ['dive'], REST, ['fan', 7, 1.2], REST, REST, REST]] }, // 17 and two dives
+  banshee: { name: 'BANSHEE', hp: 620, hw: 14, hh: 19, cr: 8000, y: 0.27, sway: 0.08, beat: 4,
     guns: [[-21, -6], [21, -6]],
     phases: [
-      [['scream', 14, 2], ['wait', 0.7], ['fan', 3, 0.5, 120], ['wait', 0.8], ['fade'], ['wait', 0.2], ['fan', 5, 0.8, 120], ['wait', 0.6], ['fan', 5, 0.8, 120], ['wait', 0.7], ['fade'], ['wait', 0.2]],
-      [['fade'], ['wait', 0.2], ['scream', 16, 2.2], ['wait', 0.6], ['scream', 16, 1.6], ['wait', 0.5], ['spiral', 2.2, 0.065], ['wait', 0.5], ['fade'], ['wait', 0.2], ['fan', 7, 1.2, 120], ['wait', 0.6], ['dartwings', 5], ['wait', 0.8]]] },
-  yeti: { name: 'YETI', hp: 850, hw: 28, hh: 20, cr: 8500, y: 0.25, sway: 0.07,
+      [['scream', 14, 2], REST, ['fan', 3, 0.5, 120], REST, REST, ['fade'], ['fan', 5, 0.8, 120], REST, ['fan', 5, 0.8, 120], REST, REST, ['fade']], // 18
+      [['fade'], ['scream', 16, 2.2], REST, ['scream', 16, 1.6], REST, ['spiral', 2.2, 0.065], REST, ['fade'], ['fan', 7, 1.2, 120], REST, ['dartwings', 5], REST, REST]] }, // 24, six bars
+  yeti: { name: 'YETI', hp: 850, hw: 28, hh: 20, cr: 8500, y: 0.25, sway: 0.07, beat: 4,
     guns: [[-25, 14], [25, 14]],
     phases: [
-      [['lob', 3], ['wait', 1.7], ['fan', 5, 1], ['wait', 1], ['leap'], ['wait', 1.4], ['ring', 12], ['wait', 1]],
-      [['lob', 5], ['wait', 1.9], ['leap'], ['wait', 1.1], ['leap'], ['wait', 1.2], ['owls', 3], ['wait', 1], ['stream', 1.4, 0.12], ['wait', 1]]] },
-  kraken: { name: 'THE KRAKEN', hp: 1000, hw: 32, hh: 18, cr: 14000, y: 0.25, sway: 0.07, arms: true,
+      [['lob', 3], REST, REST, REST, REST, ['fan', 5, 1], REST, REST, ['leap'], REST, REST, REST, REST, ['ring', 12], REST, REST], // 18
+      [['lob', 5], REST, REST, REST, REST, REST, ['leap'], REST, REST, REST, ['leap'], REST, REST, REST, ['owls', 3], REST, REST, ['stream', 1.5, 0.12], REST, REST, REST]] }, // 28, seven bars
+  kraken: { name: 'THE KRAKEN', hp: 1000, hw: 32, hh: 18, cr: 14000, y: 0.25, sway: 0.07, arms: true, beat: 4,
     guns: [[-28, 16], [28, 16], [-10, 22], [10, 22]],
     phases: [
-      [['arms', 2], ['fan', 5, 0.9], ['wait', 0.7], ['ring', 16], ['wait', 0.7], ['stream', 1.2, 0.14], ['wait', 0.6], ['twin', 130], ['wait', 0.6]],
-      [['arms', 3], ['spiral', 2.2, 0.075], ['wait', 0.6], ['slam', 3], ['wait', 1.1], ['fan', 7, 1.2], ['wait', 0.6], ['ring', 18], ['wait', 0.5], ['dartwings', 4], ['wait', 0.8]],
-      [['arms', 4], ['ring', 16], ['wait', 0.5], ['ring', 16], ['wait', 0.8], ['hammers', 2], ['wait', 1], ['spiral', 2.6, 0.06], ['wait', 0.6], ['slam', 4], ['wait', 1], ['stream', 1.6, 0.1], ['wait', 0.5], ['fan', 7, 1.3], ['wait', 0.6]]] },
+      [['arms', 2], ['fan', 5, 0.9], REST, ['ring', 16], REST, ['stream', 1.1, 0.13], REST, ['twin', 130], REST, REST], // 12, three bars
+      [['arms', 3], ['spiral', 2.2, 0.075], REST, ['slam', 3], REST, REST, REST, ['fan', 7, 1.2], REST, ['ring', 18], REST, ['dartwings', 4], REST], // 18
+      [['arms', 4], ['ring', 16], REST, ['ring', 16], REST, REST, ['hammers', 2], REST, REST, ['spiral', 2.6, 0.06], REST, ['slam', 4], REST, REST, REST, ['stream', 1.5, 0.1], REST, ['fan', 7, 1.3], REST]] }, // 28, seven bars
   stoneSphinx: { name: 'STONE SPHINX', hp: 360, hw: 31, hh: 20, cr: 9000, y: 0.25, sway: 0, beat: 8,
     guns: [[-16, 22], [16, 22], [-5, 16], [5, 16]],
     phases: [
@@ -371,49 +376,108 @@ const CHAPTER_ONE = [
 /* Chapter Two flies over the Frozen Sea.
    Every chapter is a fresh start: the pilot arrives with a bare ship. So a chapter's first mission goes back to slow shots (lv), thin armor (hp), light waves and a boss
    that the first cannon can bring down in about twenty seconds, and the chapter climbs from there as the ship is built up again. Each chapter starts a little above
-   where the one before it started, and its own tricks make it harder than the numbers say. */
+   where the one before it started, and its own tricks make it harder than the numbers say.
+
+   All five are scripted to their songs, as Chapter One's are: the waves each mission always had, in the same order, moved onto the bars of its song. In each song the boss
+   comes on the heavy part that follows the breakdown, and the warning shows over the breakdown. A crack in the ice takes a second to open, which is 0.6 of a bar here,
+   so a row at x.4 breaks the ice on the bar line after it. */
 const CHAPTER_TWO = [
+  /* Cold Boot: a bar is 1.66 s falling to 1.60 s. The warning shows at bar 64 (1:45), where everything but the melody stops, and the Heavy Walrus settles on bar 68 (1:51),
+     as the low end comes back in half time, six seconds later than it used to. Bars 68 to 83 go round while it lives. When it dies the song cuts to bar 89, and its last blast
+     lands on the long last chord at bar 90. */
   { id: 'c2m1', tag: '1', name: 'COLD BOOT', look: { d: '16bit', p: 'frost' }, lv: 2, hp: 1.1, bonus: 3000, boss: 'heavyWalrus',
+    music: 'boot', sync: { warn: 64, boss: 68, loop: [68, 84], out: 89 },
     desc: 'THE SEA FROZE OVERNIGHT AND THINGS ARE MOVING UNDER IT. WHEN THE ICE CRACKS, MOVE. SLAY THE HEAVY WALRUS.',
     ter: { seed: 19, th: [0.34, 0.4, 0.66], tur: 0.26, speed: 26 },
     script: [
-      [2, 'snake', -1, 5], [6, 'hammers', 1, -1], [10, 'hammers', 1, 1], [13, 'vee', 0.5], [17, 'hatch', 0.5, 0.35, 5], [22, 'pair'], [26, 'hammers', 2, 1],
-      [30, 'dartwings', 3], [34, 'squids', 3], [38, 'hatch', 0.3, 0.35, 5], [43, 'scorpions', 2, 1], [46, 'ogre', 0.5], [51, 'hammers', 2, -1],
-      [55, 'dartwings', 4], [58, 'strafe', 1], [62, 'hatch', 0.7, 0.4, 6], [66, 'squids', 3], [70, 'hammers', 2, 1], [74, 'wall', 0.5], [78, 'pair'],
-      [82, 'hatch', 0.5, 0.35, 6], [86, 'dartwings', 4], [89, 'hammers', 3, -1], [93, 'vee', 0.3], [94.5, 'vee', 0.7]] },
+      /* bars 0 to 7, the intro: the riff alone, then the drums. The first hammerhead breaks through on bar 4, as the groove starts, and the second on bar 6. */
+      [0.75, 'snake', -1, 5], [3.4, 'hammers', 1, -1], [5.4, 'hammers', 1, 1],
+      /* bar 8 (0:13), the main riff: a vee is on the screen as it starts */
+      [7.75, 'vee', 0.5], [10.4, 'hatch', 0.5, 0.35, 5], [13, 'pair'], [15.4, 'hammers', 2, 1], [18, 'dartwings', 3], [20.5, 'squids', 3],
+      /* bar 24 (0:40): a nest hatches on the bar line. Bar 28 is fuller, and the ogre arrives with it. */
+      [23.4, 'hatch', 0.3, 0.35, 5], [26, 'scorpions', 2, 1], [27.75, 'ogre', 0.5], [30.4, 'hammers', 2, -1], [33, 'dartwings', 4], [35, 'strafe', 1], [37.4, 'hatch', 0.7, 0.4, 6],
+      /* bar 39 is a stop, and bar 40 (1:06) has the heaviest low end of the run: squids are already drifting down as it lands */
+      [39.75, 'squids', 3], [40, 'jolt', 0.2], [41.4, 'hammers', 2, 1], [44, 'wall', 0.5], [46.5, 'pair'], [49.4, 'hatch', 0.5, 0.35, 6], [52.5, 'dartwings', 4],
+      /* three hammerheads from bar 56, then two vees into the stops and starts of bars 60 and 61 */
+      [55.4, 'hammers', 3, -1], [58.5, 'vee', 0.3], [59.75, 'vee', 0.7]
+      /* bars 62 and 63 build, and bars 64 to 67 are the melody alone: an empty sky and the warning */] },
 
+  /* Black Ice: a bar is 1.6 s all the way through. The warning shows at bar 60 (1:36) and the Great White settles on bar 64 (1:42), straight after a one-bar stop,
+     where the last riff starts: within a second or two of where it always was. Bars 64 to 87 go round while it lives, and they take in the song's second breakdown.
+     When it dies the song cuts to bar 89, and its last blast lands on the last hit at bar 90. */
   { id: 'c2m2', tag: '2', name: 'BLACK ICE', look: { d: '16bit', p: 'blackout' }, need: 'c2m1', lv: 2, hp: 1.4, bonus: 6000, boss: 'greatWhite',
+    music: 'ice', sync: { warn: 60, boss: 64, loop: [64, 88], out: 89 },
     desc: 'NO LIGHT GETS DOWN HERE. JELLYFISH STRING LIVE WIRES ACROSS THE CHANNEL. A FIN IS FOLLOWING YOU.',
     ter: { seed: 52, th: [0.42, 0.48, 0.64], tur: 0.24, speed: 27 },
     script: [
-      [2, 'jellies', 0.5, 100], [7, 'snake', 1, 6], [10, 'jellies', 0.3, 110], [13, 'jellies', 0.7, 110], [18, 'hammers', 2, -1], [22, 'squids', 4], [25, 'jellies', 0.5, 150, 0.5],
-      [30, 'pair'], [33, 'hatch', 0.5, 0.4, 7], [37, 'jellies', 0.35, 120, 0.7], [39, 'dartwings', 5], [43, 'ogre', 0.5], [46, 'hammers', 3, 1], [51, 'jellies', 0.25, 90], [52, 'jellies', 0.75, 90],
-      [56, 'strafe', 1], [57.5, 'strafe', -1], [60, 'hatch', 0.3, 0.35, 6], [61.5, 'hatch', 0.7, 0.35, 6], [66, 'jellies', 0.5, 200, 0.4], [70, 'dartwings', 6], [73, 'ogre', 0.25], [74.5, 'ogre', 0.75],
-      [79, 'jellies', 0.5, 130, -0.8], [82, 'hammers', 4, -1], [87, 'squids', 5], [91, 'jellies', 0.3, 100, 0.6], [92.5, 'jellies', 0.7, 100, -0.6]] },
+      /* bars 0 to 7, the intro: one pair of jellyfish while the riff is alone, a snake as the band comes in at bar 4, and two more pairs into the main riff at bar 8 (0:13) */
+      [0.75, 'jellies', 0.5, 100], [3.75, 'snake', 1, 6], [5.75, 'jellies', 0.3, 110], [7.75, 'jellies', 0.7, 110], [11.4, 'hammers', 2, -1], [13.5, 'squids', 4],
+      /* bar 15 is a stop, and the lead starts at bar 16 (0:26): the first pair that turns comes out of the stop */
+      [15.5, 'jellies', 0.5, 150, 0.5], [18.5, 'pair'], [20.4, 'hatch', 0.5, 0.4, 7], [23, 'jellies', 0.35, 120, 0.7], [24.25, 'dartwings', 5], [26.75, 'ogre', 0.5], [28.4, 'hammers', 3, 1],
+      /* bar 31 is a stop and bar 32 (0:51) a heavy chug: two pairs side by side come out of the stop */
+      [31.5, 'jellies', 0.25, 90], [32, 'jolt', 0.2], [32.25, 'jellies', 0.75, 90], [34.75, 'strafe', 1], [35.75, 'strafe', -1], [37.4, 'hatch', 0.3, 0.35, 6], [38.4, 'hatch', 0.7, 0.35, 6],
+      [41.25, 'jellies', 0.5, 200, 0.4], [43.75, 'dartwings', 6], [45.5, 'ogre', 0.25], [46.5, 'ogre', 0.75], [49.25, 'jellies', 0.5, 130, -0.8],
+      /* bars 52 to 54 (1:23) are a breakdown: four hammerheads break through as the band drops out, and squids drift down through the quiet */
+      [51.4, 'hammers', 4, -1], [54.25, 'squids', 5], [56.25, 'jellies', 0.3, 100, 0.6], [57.25, 'jellies', 0.7, 100, -0.6]
+      /* bars 60 to 62 chug and bar 63 is a stop: the warning, and the last jellyfish drifting off */] },
 
+  /* White Noise: a bar is 1.66 s falling to 1.58 s. The warning shows at bar 60 (1:38), where the low end and the top both stop, and the Banshee settles on bar 64 (1:44),
+     the heaviest part: fifteen seconds later than it used to, so the same waves have a fifth more room. Bars 64 to 77 go round while it lives. The song has no last chord.
+     When the Banshee dies it cuts to bar 79, and the last blast lands on bar 80, the hit the band drops out on; the riff then plays out alone. */
   { id: 'c2s1', tag: 'S1', special: true, name: 'WHITE NOISE', look: { d: '1bit', p: 'frost' }, need: 'c2m2', lv: 3, hp: 1.9, bonus: 7000, boss: 'banshee', snow: 1,
+    music: 'noise', sync: { warn: 60, boss: 64, loop: [64, 78], out: 79 },
     desc: 'A BLIZZARD THAT SCREAMS ON EVERY CHANNEL. FLY INTO THE WIND, FIND THE VOICE AND SHUT IT UP.',
     ter: { seed: 88, th: [0.36, 0.42, 0.66], tur: 0.2, speed: 32 },
     script: [
-      [2, 'vee', 0.5], [5, 'gust', 1, 2.4], [6, 'snake', -1, 6], [11, 'gust', -1, 2.4], [12, 'wall', 0.5], [17, 'dartwings', 5], [20, 'gust', 1, 3], [21, 'wall', 0.2], [23, 'wall', 0.8],
-      [25, 'ogre', 0.5], [28, 'hatch', 0.5, 0.4, 7], [31, 'gust', -1, 2.6], [33, 'pair'], [37, 'jellies', 0.5, 130], [39, 'gust', 1, 2.6], [43, 'hammers', 2, 1], [47, 'ogre', 0.5], [49, 'gust', -1, 3], [50, 'dartwings', 6],
-      [53, 'strafe', 1], [55, 'swoop', 1, 6], [57, 'gust', 1, 3], [57.5, 'swoop', -1, 6], [62, 'squids', 5], [65, 'gust', -1, 3], [66, 'wall', 0.35], [68, 'wall', 0.65], [70, 'pair'], [72, 'hammers', 3, -1], [76, 'gust', 1, 3], [77, 'snake', 1, 7], [78, 'snake', -1, 7]] },
+      /* bars 0 to 5 are the riff alone: the first gust and a snake. The second gust comes on bar 7 (0:12), one bar of heavy hits, and a wall is on the screen as the main riff starts at bar 8. */
+      [0.75, 'vee', 0.5], [3, 'gust', 1, 2.4], [3.75, 'snake', -1, 6], [7, 'gust', -1, 2.4], [7.75, 'wall', 0.5], [12, 'dartwings', 5],
+      /* a gust blows through the stop at bar 15 and into the heavy chug at bar 16 (0:27), with a wall either side of the bar line */
+      [14, 'gust', 1, 3], [14.75, 'wall', 0.2], [16, 'wall', 0.8], [16, 'jolt', 0.2], [17.75, 'ogre', 0.5], [19.4, 'hatch', 0.5, 0.4, 7],
+      /* a gust through the break at bar 23, and a pair on the screen as the lead starts at bar 24 (0:40) */
+      [22, 'gust', -1, 2.6], [23.75, 'pair'], [26.5, 'jellies', 0.5, 130], [28, 'gust', 1, 2.6], [30.4, 'hammers', 2, 1], [33.5, 'ogre', 0.5],
+      /* bars 36 and 37 (0:59) are a break: a gust and dartwings go through it. Bar 38 is the second chug. */
+      [35, 'gust', -1, 3], [35.75, 'dartwings', 6], [37.75, 'strafe', 1], [39.5, 'swoop', 1, 6], [41, 'gust', 1, 3], [41.5, 'swoop', -1, 6], [44.75, 'squids', 5],
+      /* a gust over the fill at bar 47, and walls either side of bar 48 (1:19), where the lead comes in */
+      [46.75, 'gust', -1, 3], [47.75, 'wall', 0.35], [49, 'wall', 0.65], [50.5, 'pair'], [52.4, 'hammers', 3, -1], [55, 'gust', 1, 3], [55.75, 'snake', 1, 7], [56.5, 'snake', -1, 7]
+      /* bars 60 to 63: the breakdown. An empty sky and the warning. */] },
 
+  /* Icebreaker: a bar is 1.66 s falling to 1.63 s. The warning shows at bar 72 (2:00), where everything but the melody stops, and the Yeti settles on bar 76 (2:06), as the
+     low end comes back as a steady chug: nineteen seconds later than it used to, so the same waves have a fifth more room. Bars 76 to 87 go round while it lives.
+     When it dies the song cuts to a beat before bar 88, the band stops, and the Yeti's last blast lands on the last chord, at bar 88.75. */
   { id: 'c2m3', tag: '3', name: 'ICEBREAKER', look: { d: '16bit', p: 'frost' }, need: 'c2m2', lv: 4, hp: 2.4, bonus: 7500, boss: 'yeti', snow: 0.35,
+    music: 'breaker', sync: { warn: 72, boss: 76, loop: [76, 88], out: 87.75 },
     desc: 'THE LAST SHELF BEFORE THE TETHER. OWLS WATCH IT FROM ABOVE AND A YETI THROWS WHAT IT BREAKS.',
     ter: { seed: 64, th: [0.26, 0.31, 0.6], tur: 0.26, speed: 28 },
     script: [
-      [2, 'owls', 2, 1], [6, 'snake', -1, 7], [9, 'hammers', 2, 1], [13, 'owls', 3, -1], [17, 'hatch', 0.3, 0.35, 6], [18.5, 'hatch', 0.7, 0.35, 6], [23, 'jellies', 0.5, 140, 0.5], [26, 'scorpions', 4, 1],
-      [29, 'owls', 3, 1], [33, 'ogre', 0.3], [34.5, 'ogre', 0.7], [38, 'hammers', 3, -1], [42, 'dartwings', 6], [45, 'jellies', 0.3, 100], [46, 'jellies', 0.7, 100], [49, 'owls', 4, -1], [54, 'strafe', 1], [55.5, 'strafe', -1],
-      [58, 'hatch', 0.5, 0.45, 8], [61, 'hammers', 3, 1], [65, 'squids', 5], [68, 'owls', 4, 1], [72, 'ogre', 0.2], [73, 'ogre', 0.5], [74, 'ogre', 0.8], [79, 'jellies', 0.5, 180, 0.6], [82, 'hammers', 4, -1],
-      [87, 'owls', 5, 1], [91, 'hatch', 0.25, 0.3, 7], [92.5, 'hatch', 0.75, 0.3, 7], [96, 'dartwings', 7]] },
+      /* bars 0 to 7, the intro: owls while the riff is alone, a snake as the drums come in at bar 4, hammerheads on bar 6. Owls are settling as the main riff starts at bar 8 (0:14). */
+      [1, 'owls', 2, 1], [3.75, 'snake', -1, 7], [5.4, 'hammers', 2, 1], [7.75, 'owls', 3, -1], [11.4, 'hatch', 0.3, 0.35, 6], [12.4, 'hatch', 0.7, 0.35, 6],
+      [16, 'jellies', 0.5, 140, 0.5], [18.25, 'scorpions', 4, 1], [20.5, 'owls', 3, 1],
+      /* the low end stops for bar 23, and two ogres come down through the quiet. They are in place as the heavy chug hits at bar 24 (0:40). */
+      [23.25, 'ogre', 0.3], [24, 'jolt', 0.2], [24.25, 'ogre', 0.7], [26.4, 'hammers', 3, -1], [29.75, 'dartwings', 6], [32, 'jellies', 0.3, 100], [32.75, 'jellies', 0.7, 100],
+      [34.75, 'owls', 4, -1], [38.25, 'strafe', 1], [39.25, 'strafe', -1], [40.4, 'hatch', 0.5, 0.45, 8],
+      /* bars 44 and 45 (1:14) are a break: three hammerheads break through as the low end drops out. The heavy stutter starts at bar 48 (1:20), with owls already overhead. */
+      [43.4, 'hammers', 3, 1], [46.25, 'squids', 5], [47.75, 'owls', 4, 1], [51.25, 'ogre', 0.2], [52, 'ogre', 0.5], [52.75, 'ogre', 0.8],
+      /* bar 56 (1:34): the lead, at full power, and the hardest stretch of the run */
+      [56.25, 'jellies', 0.5, 180, 0.6], [58.4, 'hammers', 4, -1], [62, 'owls', 5, 1], [64.4, 'hatch', 0.25, 0.3, 7], [65.4, 'hatch', 0.75, 0.3, 7], [68.5, 'dartwings', 7]
+      /* bars 72 to 75: the melody alone. An empty sky and the warning. */] },
 
+  /* The Deep: a bar is 1.66 s falling to 1.62 s before the Kraken, and 1.56 s by the end. The song builds to a near stop and its heaviest chug lands on bar 32 (0:53): the Kraken
+     settles there, eighteen seconds sooner than it used to, and the warning shows at bar 28 (0:46). So the run is short, with the same eighteen waves about a quarter closer
+     together, and the fight has nearly two minutes of song, bars 32 to 103, before any of it comes round again. When the Kraken dies the song cuts to the middle of bar 107,
+     where the riff is alone, and the last blast lands on the last hit of the song, half way through bar 108. */
   { id: 'c2m4', tag: '4', name: 'THE DEEP', look: { d: 'glow', p: 'frost' }, need: 'c2m3', lv: 4, hp: 2.8, bonus: 11000, boss: 'kraken',
+    music: 'deep', sync: { warn: 28, boss: 32, loop: [32, 104], out: 107.5 },
     desc: 'THE TETHER GOES DOWN HERE. SOMETHING WITH MANY ARMS HAS HOLD OF IT. CUT THE ARMS FIRST.',
     ter: { seed: 33, th: [0.58, 0.63, 0.72], tur: 0.16, speed: 24 },
     script: [
-      [2, 'jellies', 0.3, 110, 0.5], [4, 'jellies', 0.7, 110, -0.5], [9, 'hammers', 3, 1], [14, 'owls', 4, 1], [18, 'hatch', 0.5, 0.4, 8], [22, 'squids', 5], [26, 'hammers', 4, -1], [31, 'jellies', 0.5, 190, 0.5],
-      [34, 'dartwings', 7], [38, 'ogre', 0.3], [39.5, 'ogre', 0.7], [44, 'hatch', 0.25, 0.35, 7], [45.5, 'hatch', 0.75, 0.35, 7], [49, 'pair'], [51, 'owls', 4, -1], [54, 'hammers', 4, 1], [58, 'jellies', 0.5, 160, 0.7], [60, 'squids', 5]] },
+      /* bars 0 to 7, the intro: jellyfish while the riff is alone, hammerheads through the ice on bar 4 as the groove starts. A nest hatches on bar 8 (0:14), with the main riff. */
+      [0.5, 'jellies', 0.3, 110, 0.5], [1.5, 'jellies', 0.7, 110, -0.5], [3.4, 'hammers', 3, 1], [6, 'owls', 4, 1], [7.4, 'hatch', 0.5, 0.4, 8], [9.5, 'squids', 5],
+      [11.4, 'hammers', 4, -1], [13.5, 'jellies', 0.5, 190, 0.5], [15, 'dartwings', 7],
+      /* bar 16 (0:27), the lead: two ogres, then a nest on each of bars 20 and 21 */
+      [16.5, 'ogre', 0.3], [17.25, 'ogre', 0.7], [19.4, 'hatch', 0.25, 0.35, 7], [20.4, 'hatch', 0.75, 0.35, 7], [21.75, 'pair'], [22.75, 'owls', 4, -1],
+      /* bars 24 to 27 (0:40) are a break with gaps in the low end: four hammerheads break through as it starts, and the last jellyfish and squids drift down through it */
+      [23.4, 'hammers', 4, 1], [25, 'jellies', 0.5, 160, 0.7], [26, 'squids', 5]
+      /* bars 28 to 31 build to a near stop: the warning */] },
 ];
 
 /* Chapter Three flies over the Glass Expanse. Half the sun is back, so real things cast shadows, and mirages don't.

@@ -8,7 +8,8 @@ const SONG = 'music/nescore.mp3';
 const MUSIC = { title: SONG, hangar: '', mission: SONG, special: SONG, boss: SONG, sand: 'music/rocky-flats.mp3', heat: 'music/heat-sink.mp3',
   lens: 'music/lens-flare.mp3', ashes: 'music/from-the-ashes.mp3', prism: 'music/prism-break.mp3',
   tide: 'music/tidewater.mp3', green: 'music/greenbelt.mp3', signal: 'music/dead-signal.mp3', ashfall: 'music/ashfall.mp3', grid: 'music/deep-grid.mp3',
-  crown: 'music/violet-crown.mp3' };
+  crown: 'music/violet-crown.mp3',
+  boot: 'music/cold-boot.mp3', ice: 'music/black-ice.mp3', noise: 'music/white-noise.mp3', breaker: 'music/icebreaker.mp3', deep: 'music/the-deep.mp3' };
 const MUSIC_LEVEL = 0.6;
 /* What the sound lab measured for each song, so effects can land on its beat and be built in its key.
    key counts up from C · loud is how far the song sits from the level the effects were made against, in dB
@@ -109,6 +110,48 @@ const SONGS = {
     drift: [30, 85, 136, 184, 222, 252, 271, 283, 291, 295, 297, 297, 297, 297, 299, 299, 301, 301, 300, 301, 300, 300, 299, 296, 290, 280, 268, 253, 239, 221, 205, 188, 172, 153, 134, 112, 92,
       70, 51, 31, 13, -9, -30, -52, -72, -92, -111, -131, -154, -178, -202, -226, -253, -278, -303, -329, -355, -381, -410, -438, -466, -494, -524, -552, -581, -613, -644, -678, -712, -743, -770,
       -794, -729, -698, -650, -610, -574, -534, -492, -451, -409, -368] },
+  /* Chapter Two's five were measured in the sound lab on Dec 20. All are F sharp minor, and all but Black Ice speed up as they go.
+
+     COLD BOOT: 2:30, 145 BPM climbing to 150, so a bar is 1.66 s falling to 1.60 s. The riff plays alone for three bars, the drums come in over bars 3 and 4, and the main riff
+     starts at bar 8 (0:13). Bar 39 (1:04) is a stop, and bars 40 to 43 have the heaviest low end. Bars 60 and 61 (1:38) start and stop, and bars 62 and 63 build.
+     Bars 64 to 67 (1:45) are a breakdown: the melody alone. The low end comes back in half time at bar 68 (1:51), and the last riff starts at bar 72 (1:57).
+     Bar 84 (2:17) thins out, bars 86 to 89 stutter, and a long last chord lands on bar 90 (2:27). */
+  [MUSIC.boot]: { bpm: 145.36, key: 6, loud: -7.18, beat0: 0.2168, through: true,
+    drift: [8, 20, 32, 44, 53, 59, 62, 63, 63, 63, 64, 65, 66, 64, 60, 57, 54, 50, 44, 38, 30, 22, 10, 0, -12, -26, -42, -58, -77, -100, -126, -155, -191, -233, -279, -327, -375, -425, -473, -525,
+      -577, -632, -687, -745, -804, -864, -925, -988, -1053, -1117, -1180, -1240, -1296, -1353, -1412, -1473, -1536, -1600, -1663, -1728, -1793, -1859, -1926, -1993, -2060, -2128, -2196, -2250, -2226, -2229, -2212, -2195, -2173, -2175] },
+  /* BLACK ICE: 2:27, a steady 150 BPM from start to end, so a bar is 1.6 s. The riff plays alone for two bars, the band is in at bar 4 (0:06) and the main riff starts at bar 8 (0:13).
+     Bar 15 is a stop and the lead starts at bar 16 (0:26). Bar 31 (0:50) is a stop, and bars 32 to 35 are a heavy chug. Bars 52 to 54 (1:23) are a breakdown, bars 56 to 59
+     start and stop, bars 60 to 62 chug, bar 63 (1:41) is a stop, and the last riff starts at bar 64 (1:42). Bars 76 to 79 (2:02) are a second breakdown, almost silent by its end.
+     Bars 80 to 87 start and stop, bars 88 and 89 are the heaviest of the song, and the last hit is bar 90 (2:24). */
+  [MUSIC.ice]: { bpm: 150, key: 6, loud: -6.65, beat0: 0.0104, through: true,
+    drift: [-2, 0, 0, -1, -1, -2, -2, -2, -2, -3, -3, -3, -4, -4, -5, -5, -4, -5, -4, -5, -6, -6, -5, -4, -3, -3, -3, -3, -4, -4, -4, -5, -4, -3, -3, -2, -3, -3, -3, -4,
+      -4, -4, -5, -6, -7, -7, -7, -7, -6, -6, -6, -5, -6, -6, -5, -4, -4, -4, -5, -6, -7, -7, -7, -6, -6, -5, -5, -6, -5, -5, -5, -4, -3] },
+  /* WHITE NOISE: 2:24. 144 BPM climbing to 155 by 2:04, then easing back to 146 through the outro, so a bar is 1.66 s falling to 1.55 s. The riff plays alone for six bars,
+     the drums come in at the end of bar 6 and the main riff starts at bar 8 (0:14). Bar 15 is a stop, and bars 16 to 22 (0:27) are a heavy chug. Bars 36 and 37 (0:59) are a break,
+     bars 38 to 46 another chug, and the lead runs from bar 48 (1:19) to bar 59. Bars 60 to 62 (1:38) are a breakdown with no low end and no top, bar 63 builds, and the heaviest
+     part starts at bar 64 (1:44). Bar 71 is a stop, and the last riff runs from bar 72 (1:57) to bar 77. Bars 78 and 79 slow down, the band drops out on a hit at bar 80 (2:09),
+     and the riff plays out alone. There is no last chord. */
+  [MUSIC.noise]: { bpm: 144.51, key: 6, loud: -5.84, beat0: 0.218, through: true,
+    drift: [1, 5, 10, 15, 19, 17, 13, 6, -6, -23, -39, -59, -79, -103, -125, -150, -173, -197, -222, -254, -287, -326, -368, -409, -452, -497, -542, -590, -640, -689, -738, -791, -850, -915, -986, -1058, -1134, -1212, -1290, -1372,
+      -1455, -1541, -1631, -1720, -1814, -1905, -1996, -2088, -2181, -2275, -2374, -2471, -2570, -2673, -2783, -2887, -2994, -3105, -3233, -3369, -3502, -3636, -3786, -3861, -3901, -3929, -3946, -3964, -3981, -3999, -4016] },
+  /* ICEBREAKER: 2:29, 144 BPM climbing to 147, so a bar is 1.66 s falling to 1.63 s. As in Prism Break and Tidewater, beat0 is one beat late: the first 0.4 s is a pickup.
+     The riff plays alone for three bars, the drums are in at bar 4 (0:07) and the main riff starts at bar 8 (0:14). The low end stops half way through bar 22 and is out for
+     bar 23 (0:39), and bars 24 to 27 are a heavy chug. Bars 44 and 45 (1:14) are a break, bars 48 to 54 (1:20) a heavy stutter, bar 55 starts and stops, and the lead runs at
+     full power from bar 56 (1:34) to bar 71. Bars 72 to 75 (2:00) are a breakdown: the melody alone. The low end returns as a steady chug at bar 76 (2:06), and the last riff
+     starts at bar 80 (2:13). The band stops early in bar 88, and the last chord comes in a beat before bar 89, at bar 88.75 (2:27.3). */
+  [MUSIC.breaker]: { bpm: 144.43, key: 6, loud: -7.13, beat0: 0.6336, through: true,
+    drift: [-49, -48, -47, -47, -46, -45, -45, -43, -42, -40, -38, -36, -34, -32, -31, -29, -28, -27, -26, -25, -24, -23, -22, -21, -21, -22, -23, -24, -26, -27, -28, -30, -32, -34, -37, -41, -47, -52, -61, -69,
+      -77, -88, -98, -109, -121, -133, -147, -161, -177, -193, -209, -225, -242, -259, -276, -293, -314, -332, -353, -376, -405, -434, -463, -492, -522, -552, -585, -617, -651, -684, -716, -750, -783, -816] },
+  /* THE DEEP: 2:57, the longest, 144 BPM climbing to 154, so a bar is 1.66 s falling to 1.56 s. The riff plays alone for three bars and the main riff starts at bar 8 (0:14).
+     Bars 24 to 27 (0:40) are a break with gaps in the low end, bars 28 to 31 build, and the heaviest chug is bars 32 to 37 (0:53). The lead comes in at bar 40 (1:06).
+     Bars 48 to 51 (1:18) are lighter, bars 52 to 54 build, and a heavy riff runs from bar 56 (1:31) to bar 62. The lead is back from bar 64 (1:44) to bar 71.
+     Bars 72 to 75 (1:56) are a breakdown, bars 76 to 79 (2:02) a half-time chug, bars 80 to 83 start and stop, and bars 84 to 87 (2:15) have the heaviest low end of the song.
+     The last riff runs from bar 88 (2:21) to bar 95, bars 96 to 99 fade, bars 100 to 103 (2:40) are one more heavy stretch, and bars 104 to 107 are the riff alone.
+     The last hit lands half way through bar 108 (2:53.8). */
+  [MUSIC.deep]: { bpm: 144.88, key: 6, loud: -5.28, beat0: 0.2175, through: true,
+    drift: [4, 16, 27, 36, 44, 50, 55, 59, 60, 59, 56, 55, 48, 34, 9, -18, -49, -84, -116, -153, -189, -231, -274, -319, -364, -413, -464, -518, -576, -639, -706, -776, -851, -928, -1008, -1089, -1170, -1252, -1334, -1418,
+      -1513, -1605, -1697, -1790, -1884, -1988, -2089, -2192, -2301, -2404, -2510, -2628, -2747, -2872, -2991, -3118, -3238, -3359, -3466, -3552, -3634, -3718, -3795, -3876, -3962, -4053, -4145, -4239, -4334, -4429, -4524, -4619, -4730, -4833, -4940, -5055, -5170, -5284, -5399, -5513,
+      -5628, -5742, -5873, -5943, -6013, -6083, -6153, -6223] },
 };
 for (const k in SONGS) SONGS[k].drift = SONGS[k].drift.map(v => v / 1000);
 
