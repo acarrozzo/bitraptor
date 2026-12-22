@@ -83,7 +83,9 @@ Each item shows a table of its numbers at the level you own and at the next one,
 
 A pilot comes to each chapter with no credits and no upgrades, and builds the ship up again over its missions. Each chapter then keeps its own credits and gear: go back to an earlier chapter and its ship is as you left it. Finishing a chapter opens more chapters and gives nothing else.
 
-In the save, the chapter the hangar shows has its credits and gear as plain keys, and the other chapters' are in `kits`. `swapKit` in `js/main.js` is the only place they change over. A save from before this rule keeps its cleared missions and intel, and starts every chapter fresh.
+The overcharge is the one exception. Its level belongs to the whole game, so it is the same in every chapter and any chapter's credits buy the next step. It still leaves a new chapter a fresh start: in each chapter it stays out of the armory and adds nothing until that chapter's cannon reaches level 6. See "Late in a chapter" below.
+
+In the save, the chapter the hangar shows has its credits and gear as plain keys, and the other chapters' are in `kits`. `swapKit` in `js/main.js` is the only place they change over. A save from before this rule keeps its cleared missions and intel, and starts every chapter fresh. The overcharge level is a plain key that no kit holds; a save from when each chapter had its own gets the highest of them.
 
 Each chapter sells three secondary weapons: the one that is new with it, and two earlier ones that suit what the chapter does. They are the `sec` list in the chapter's entry in `CHAPTERS`.
 
@@ -106,7 +108,7 @@ The panel under the map gives the picked chapter's land, its Shard Guardian, its
 The main gun keeps growing after the four levels a chapter is balanced around, to give late credits somewhere to go:
 
 - **Levels 5 and 6.** Each is 8% more damage, for 40,000 and then 80,000 credits. They are in the cannon's lists in `GEAR` and `SHOP` like any other level.
-- **Overcharge.** It appears once the cannon is at level 6 and has no last level. Every step adds to the cannon's damage but less than the step before, so the total creeps up on a ceiling (+10%) and never reaches it, while each step costs half as much again as the last. The four numbers are `GEAR.overcharge` in `js/data.js`.
+- **Overcharge.** It appears once the cannon is at level 6 and has no last level. The first step adds 5% to the cannon's damage for 25,000 credits. Every step after adds a little less than the one before (95% of it) and costs 15% more, so the total creeps up on a ceiling (+100%, double damage) and never reaches it: ten steps come to about +40% for about 500,000 credits, and twenty to about +64% for about 2.6 million. The four numbers are `GEAR.overcharge` in `js/data.js`. It is carried from chapter to chapter: once bought, the same level waits in every chapter, and switches on there the moment that chapter's cannon reaches level 6 (the armory says `OVERCHARGE ONLINE`). That is `shared` and `after` on its entry in `SHOP`.
 
 The Cell Magnet widens the distance at which pickups fly to the ship; its ranges are `GEAR.magnet`.
 

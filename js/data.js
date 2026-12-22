@@ -195,13 +195,14 @@ const WAVE_FOE = { snake: 'goblin', vee: 'goblin', swoop: 'goblin', wall: 'gobli
    lance w: the beam's half-width in pixels; it burns everything in line for dps. shield is in points, 10 to a unit. Nothing repairs it in flight but a cell.
    The cannon's first four levels are what a chapter is balanced around. Its fifth and sixth are there for credits left over late in a chapter.
    overcharge comes after those and has no last level. Every step adds to the cannon's damage, each one `keep` times the size of the step before, so the total creeps up on `cap`
-   (0.1 is +10%) and never reaches it. price is what the first step costs, and each later one costs `rise` times the one before.
+   (1 is +100%, the cannon's damage doubled) and never reaches it. price is what the first step costs, and each later one costs `rise` times the one before.
+   It is the one thing a pilot carries from chapter to chapter, and in each it sleeps until that chapter's cannon reaches its last level (`shared` and `after` in SHOP).
    magnet is how near a pickup must be before it flies to the ship, in pixels, by level; the first number is a ship without one.
    talon turn: how fast the repeater swings round to face its target, in radians a second, by level. It fires one bolt at a time, straight at whatever is nearest. */
 const GEAR = {
   cannon: { speed: 330, lv: [{ x: [-3, 3], d: 1, cool: 0.125 }, { x: [-4, 0, 4], d: 1, cool: 0.125 }, { x: [-6, -2, 2, 6], d: 1, cool: 0.125 }, { x: [-6, -2, 2, 6], d: 1.5, cool: 0.1 },
     { x: [-6, -2, 2, 6], d: 1.62, cool: 0.1 }, { x: [-6, -2, 2, 6], d: 1.75, cool: 0.1 }] }, // the last two are the late ones: 8% more each, for a great deal more money
-  overcharge: { cap: 0.1, keep: 0.8, price: 10000, rise: 1.5 },
+  overcharge: { cap: 1, keep: 0.95, price: 25000, rise: 1.15 },
   magnet: [40, 60, 85, 115],
   seek: { speed: 290, lv: [{ pairs: 1, d: 4, cool: 1.1 }, { pairs: 1, d: 5, cool: 0.75 }, { pairs: 2, d: 5, cool: 0.8 }] },
   scat: { speed: 260, lv: [{ n: 3, d: 1, cool: 0.3, spread: 0.44 }, { n: 5, d: 1, cool: 0.28, spread: 0.72 }, { n: 7, d: 1.5, cool: 0.26, spread: 1 }] },
@@ -218,7 +219,9 @@ const overchargePrice = n => Math.round(GEAR.overcharge.price * Math.pow(GEAR.ov
 /* Armory, grouped by how the gear is used. `start` is the level a new pilot has; `prices[n]` buys the step from level start+n.
    `foot` is one small line under the item's stat table, 32 letters at most. An item with a `need` stays out of the armory until that mission is cleared.
    `after: [id, level]` keeps an item out until other gear reaches that level. An `endless` item has no last level and no price list: its prices come from GEAR.
-   Every chapter starts a pilot with nothing but the `start` levels, and sells only three of the secondary weapons: the ones its entry in CHAPTERS lists as `sec`. */
+   Every chapter starts a pilot with nothing but the `start` levels, and sells only three of the secondary weapons: the ones its entry in CHAPTERS lists as `sec`.
+   A `shared` item is the one exception: its level belongs to the whole game, and any chapter's credits buy the next step. With an `after`, it still does nothing in a chapter,
+   and stays out of that chapter's armory, until the chapter's own gear gets there. */
 const SHOP_CATS = [
   { id: 'main', name: 'MAIN GUN', note: 'ALWAYS FIRING' },
   { id: 'sec', name: 'SECONDARY', note: 'ONE FIRES AT A TIME' },
@@ -228,8 +231,8 @@ const SHOP_CATS = [
 const SHOP = [
   { id: 'cannon', cat: 'main', name: 'PULSE CANNON', start: 1, max: 6, prices: [2500, 7000, 16000, 40000, 80000],
     desc: 'YOUR MAIN GUN. ALWAYS FIRING.', foot: 'DAMAGE 1 TAKES 1 ENEMY ARMOR' },
-  { id: 'overcharge', cat: 'main', name: 'OVERCHARGE', start: 0, max: Infinity, endless: true, after: ['cannon', 6],
-    desc: 'PUSHES THE CANNON PAST ITS LIMIT. EACH STEP ADDS LESS.', foot: 'NEVER QUITE REACHES THE CEILING' },
+  { id: 'overcharge', cat: 'main', name: 'OVERCHARGE', start: 0, max: Infinity, endless: true, shared: true, after: ['cannon', 6],
+    desc: 'PUSHES THE CANNON PAST ITS LIMIT. KEPT IN EVERY CHAPTER.', foot: 'NEVER QUITE REACHES THE CEILING' },
   { id: 'seek', cat: 'sec', name: 'SEEKERS', start: 0, max: 3, prices: [3000, 6000, 12000],
     desc: 'HOMING MISSILES THAT CHASE THE NEAREST TARGET.', foot: 'HOLDS FIRE WITH NO TARGET' },
   { id: 'scat', cat: 'sec', name: 'SCATTER', start: 0, max: 3, prices: [4000, 8000, 14000],

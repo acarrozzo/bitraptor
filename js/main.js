@@ -12,14 +12,19 @@ const SAVE_KEY = TEST ? 'bitraptor.test.v1' : 'bitraptor.save.v1', OPTS_KEY = 'b
 /* Every chapter is a fresh start: a pilot comes to it with no credits and no upgrades, and each chapter keeps its own from then on. That is a kit.
    The save holds the kit of the chapter the hangar shows as plain keys (save.credits, save.cannon and so on), which is what the rest of the game reads,
    and the kits of the other chapters in save.kits, by chapter number. swapKit is the only place they change over. Cleared missions and intel belong to the whole game.
+   So does the level of a `shared` armory item, which is the overcharge: it is a plain key like the rest, but no kit holds it, so it is the same in every chapter.
    A test save has credits to spend in every chapter. */
-const freshKit = () => Object.assign({ credits: TEST ? 60000 : 0, active: null }, Object.fromEntries(SHOP.map(it => [it.id, it.start])));
+const SHARED = SHOP.filter(it => it.shared), OVER = byId(SHOP, 'overcharge');
+const freshKit = () => Object.assign({ credits: TEST ? 60000 : 0, active: null }, Object.fromEntries(SHOP.filter(it => !it.shared).map(it => [it.id, it.start])));
 const KIT_KEYS = Object.keys(freshKit());
-const freshSave = () => Object.assign({ v: 2, chapter: 0, cleared: {}, intel: {}, kits: {}, seen: {} }, freshKit()); // chapter is the one the hangar shows; seen: the chapters whose opening has played
+const freshSave = () => Object.assign({ v: 2, chapter: 0, cleared: {}, intel: {}, kits: {}, seen: {} }, Object.fromEntries(SHARED.map(it => [it.id, it.start])), freshKit()); // chapter is the one the hangar shows; seen: the chapters whose opening has played
 function swapKit(i) {
   if (i === save.chapter) return;
   save.kits[save.chapter] = Object.fromEntries(KIT_KEYS.map(k => [k, save[k]])); Object.assign(save, save.kits[i] || freshKit()); delete save.kits[i]; save.chapter = i;
 }
+/* The overcharge is carried from chapter to chapter, but in each one it does nothing, and the armory doesn't show it, until that chapter's cannon is at the level its `after` names.
+   So a new chapter is still a fresh start. This is the overcharge level that counts right now, or would with the cannon at another level. */
+const overLevel = (cannon = save.cannon) => cannon >= OVER.after[1] ? save.overcharge : 0;
 const opts = { autofire: true, mute: false, fx: true, d: null, p: null, e: null, vMaster: 10, vMusic: 8, vFx: 8 }; // d, p, e: detail, palette and enemy art; null is AUTO. The volumes run 0 to 10
 let save = freshSave(), hasSave = false;
 function readStore() {
@@ -39,6 +44,12 @@ function adopt(s) {
   const old = s.v !== 2;
   save = Object.assign(freshSave(), old ? { chapter: s.chapter | 0 } : s); save.cleared = s.cleared || {}; save.intel = Object.assign({}, s.intel || oldIntel(save.cleared)); save.kits = old ? {} : s.kits || {}; hasSave = true;
   for (const k of KIT_KEYS) if (typeof save[k] === 'number' && !(save[k] >= 0)) save[k] = freshKit()[k]; // a number that makes no sense
+  /* A save from before the overcharge was carried between chapters has a level of it in every chapter's kit. The whole game gets the highest of them. */
+  for (const it of SHARED) {
+    let L = save[it.id] >= 0 ? Math.floor(save[it.id]) : it.start;
+    for (const k in save.kits) { const kit = save.kits[k]; if (kit && it.id in kit) { if (kit[it.id] > L) L = Math.floor(kit[it.id]); delete kit[it.id]; } }
+    save[it.id] = L;
+  }
   if (!CHAPTERS[save.chapter] || !chapterOpen(save.chapter)) swapKit(0);
   save.seen = Object.assign({}, s.seen); CHAPTERS.forEach((c, i) => { if (i === save.chapter || c.missions.some(m => save.cleared[m.id])) save.seen[i] = true; }); // a chapter already begun has had its opening
   for (const k in OLD_IDS) if (k in save.intel) { const id = OLD_IDS[k]; save.intel[id] = (save.intel[id] || 0) + save.intel[k]; delete save.intel[k]; }
@@ -95,7 +106,7 @@ const tagOf = m => (many() ? m.ch + 1 + '-' : '') + m.tag; // a mission's number
 /* the missions an enemy appears in, for its intel file; a chapter it never leaves is one entry */
 function seenIn(seen) { return !many() ? seen.filter(m => !m.ch).map(m => m.tag) : CHAPTERS.flatMap((c, i) => { const on = seen.filter(m => m.ch === i); return !chapterOpen(i) ? [] : c.missions.length > 1 && on.length === c.missions.length ? [i + 1 + '-ALL'] : on.map(tagOf); }); }
 const demoLoadout = () => ({ cannon: 2, sec: { seek: 1, scat: 0, lance: 0 }, active: 'seek', plating: 0, nova: 0 });
-const loadout = () => ({ cannon: save.cannon, overcharge: save.overcharge, sec: Object.fromEntries(SEC_ORDER.map(k => [k, save[k]])), active: save.active, plating: save.plating, magnet: save.magnet, nova: save.nova });
+const loadout = () => ({ cannon: save.cannon, overcharge: overLevel(), sec: Object.fromEntries(SEC_ORDER.map(k => [k, save[k]])), active: save.active, plating: save.plating, magnet: save.magnet, nova: save.nova });
 const toast = s => { G.toast = { s, t: 1.8 }; };
 
 /* ---------- look: each mission has its own detail + palette, and special missions draw the enemies as creatures. Setup can override any of the three; the hotkeys, the first two ---------- */
@@ -237,7 +248,9 @@ const priceOf = it => { const L = save[it.id]; if (L >= it.max) return null; ret
 const stocked = it => isOpen(it) && (it.cat !== 'sec' || CHAPTERS[save.chapter].sec.includes(it.id)) && (!it.after || save[it.after[0]] >= it.after[1]);
 function buy(it) {
   const price = priceOf(it); if (price == null || save.credits < price) { Sfx.no(); return; }
+  const asleep = !overLevel();
   save.credits -= price; save[it.id]++; if (it.cat === 'sec' && !save.active) save.active = it.id;
+  if (asleep && it !== OVER && overLevel()) toast('OVERCHARGE ONLINE: ' + pct(overcharge(save.overcharge))); // this chapter's cannon has just reached the level a carried overcharge waits for
   storeSave(); Sfx.buy();
 }
 function cycleEquip() {
@@ -392,11 +405,11 @@ const n1 = v => String(Math.round(v * 10) / 10);
 const flailSum = v => { let s = 0, d = v.d; for (let h = 0; h <= v.hops; h++) { s += d; d *= GEAR.flail.fall; } return s; }; // one arc's damage when every jump lands
 const DPS = { cannon: v => v.x.length * v.d / v.cool, seek: v => v.pairs * 2 * v.d / v.cool, scat: v => v.n * v.d / v.cool, lance: v => v.dps, flail: v => flailSum(v) / v.cool, talon: v => v.d / v.cool };
 const n2 = v => String(Math.round(v * 100) / 100), pct = v => '+' + n2(v * 100) + '%';
-const charged = (L = save.overcharge) => 1 + overcharge(L); // what overcharge multiplies the cannon's damage by; the cannon's own numbers below include it
-const dpsOf = (id, L) => DPS[id](GEAR[id].lv[L - 1]) * (id === 'cannon' ? charged() : 1);
+const charged = (L = overLevel()) => 1 + overcharge(L); // what overcharge multiplies the cannon's damage by; the cannon's own numbers below include it, at the level where it wakes and above
+const dpsOf = (id, L) => DPS[id](GEAR[id].lv[L - 1]) * (id === 'cannon' ? charged(overLevel(L)) : 1);
 const shieldAt = L => GEAR.shield.base + GEAR.shield.per * L;
 const STATS = {
-  cannon: L => { const g = GEAR.cannon, v = g.lv[L - 1]; return [['BOLTS', v.x.length], ['DAMAGE EACH', n2(v.d * charged())], ['VOLLEYS / SEC', n1(1 / v.cool)], ['DAMAGE / SEC', n1(dpsOf('cannon', L))], ['BOLT SPEED', g.speed]]; },
+  cannon: L => { const g = GEAR.cannon, v = g.lv[L - 1]; return [['BOLTS', v.x.length], ['DAMAGE EACH', n2(v.d * charged(overLevel(L)))], ['VOLLEYS / SEC', n1(1 / v.cool)], ['DAMAGE / SEC', n1(dpsOf('cannon', L))], ['BOLT SPEED', g.speed]]; },
   overcharge: L => [['CANNON DAMAGE', pct(overcharge(L))], ['STEP SIZE', pct(overcharge(L) - overcharge(L - 1))], ['DAMAGE / SEC', n1(DPS.cannon(GEAR.cannon.lv[save.cannon - 1]) * charged(L))], ['CEILING', pct(GEAR.overcharge.cap)]],
   seek: L => { const g = GEAR.seek, v = g.lv[L - 1]; return [['MISSILES', v.pairs * 2], ['DAMAGE EACH', n1(v.d)], ['RELOAD', v.cool + ' S'], ['DAMAGE / SEC', n1(DPS.seek(v))], ['TOP SPEED', g.speed]]; },
   scat: L => { const g = GEAR.scat, v = g.lv[L - 1]; return [['PELLETS', v.n], ['DAMAGE EACH', n1(v.d)], ['VOLLEYS / SEC', n1(1 / v.cool)], ['DAMAGE / SEC', n1(DPS.scat(v))], ['FAN WIDTH', Math.round(v.spread * 180 / Math.PI) + ' DEG'], ['PELLET SPEED', g.speed]]; },
