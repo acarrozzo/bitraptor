@@ -168,12 +168,6 @@ function setVol(k, v) {
 function volBar(k, x, y, on, off) { for (let i = 0; i < 10; i++) { if (i < opts[k]) fill(x + i * 6, y, 5, 7, on); else fill(x + i * 6, y + 6, 5, 1, off); } }
 const volAct = (k, x) => q => { const n = q ? Math.floor((q.x - x) / 6) + 1 : 0; if (n >= 1 && n <= 10) setVol(k, n === opts[k] ? n - 1 : n); else setVol(k, opts[k] >= 10 ? 0 : opts[k] + 1); };
 const volKeys = k => { ui.onLR = d => setVol(k, opts[k] + d); };
-/* TEMPORARY, while the hit sound is being chosen: G and H step back and forth through its takes, on any screen, and the choice is kept in opts.hit.
-   Take this out with its two keys below, the line in start(), the entry in index.html's key list and Sfx.take in audio.js. */
-function cycleHit(dir) {
-  const all = Sfx.takes('hit'), i = mod(all.indexOf(Sfx.take('hit')) + dir, all.length);
-  opts.hit = all[i]; storeOpts(); Sfx.take('hit', all[i]); toast('HIT SOUND ' + (i + 1) + ' OF ' + all.length + ': ' + all[i]);
-}
 function toggleAuto() { opts.autofire = !opts.autofire; storeOpts(); Sfx.ui(); if (G.state === 'play') toast('AUTOFIRE ' + (opts.autofire ? 'ON' : touchUi ? 'OFF. TOUCH TO FIRE' : 'OFF. HOLD SPACE OR CLICK')); }
 function toggleFx() { opts.fx = !opts.fx; document.body.classList.toggle('nofx', !opts.fx); storeOpts(); Sfx.ui(); }
 
@@ -834,7 +828,6 @@ addEventListener('keydown', e => {
     if (k === '-') { cycleLook('d', -1); return; }
     if (k === '=') { cycleLook('d', 1); return; }
     if (k === '0') { autoLook(); return; }
-    if (k === 'h' || k === 'g') { cycleHit(k === 'h' ? 1 : -1); return; } // TEMPORARY: see cycleHit
   }
   if (G.state === 'play') {
     keys[k] = true; if (e.repeat) return;
@@ -860,7 +853,6 @@ function start(data) {
   readStore();
   if (data && data.save) adopt(data.save);
   Sfx.setMuted(opts.mute); Music.setMuted(opts.mute); applyVolumes();
-  if (opts.hit && Sfx.takes('hit').includes(opts.hit)) Sfx.take('hit', opts.hit); // TEMPORARY: see cycleHit
   document.body.classList.toggle('nofx', !opts.fx);
   /* a phone or tablet starts with the touch layout; any other device switches to it on its first touch. Add ?touch to the address to try it with a mouse. */
   setTouch(matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search));

@@ -251,25 +251,16 @@ const { Sfx, Music } = (() => {
      the set for the song that is playing, as soon as it is ready. Until then the last one carries on. */
   const banks = {}, tagOf = s => s.bpm + '|' + s.key;
   let tuned = HOME, bank = banks[tagOf(HOME)] = {};
-  /* TEMPORARY, while the hit sound is being chosen: `trial` holds a take to play in place of the one in PICKS, and `retake` swaps it in while the game runs.
-     When the choice is made, name it in PICKS and take out trial, retake and Sfx.take / Sfx.takes, with cycleHit and its keys in main.js; `take` then reads PICKS alone. */
-  const trial = {};
-  const take = id => trial[id] || Synth.PICKS[id];
-  function retake(id, name) {
-    trial[id] = name; if (!eng) return; // before the first click: the first build will use it
-    fill(tuned).then(() => { if (take(id) === name) { turn[id] = 0; last[id] = 0; play(id); } }); // and play it once, so the change is heard at once
-  }
-  /* build whatever a song's set is missing, or holds as another take; one build at a time for each set */
+  /* build whatever a song's set is missing; one build at a time for each set */
   const jobs = {};
   const fill = song => { const k = tagOf(song); return jobs[k] = (jobs[k] || Promise.resolve()).then(() => build(song)); };
   async function build(song) {
     const set = banks[tagOf(song)] || (banks[tagOf(song)] = {}), menu = ['ok', 'ui', 'no', 'buy'], ids = menu.concat(Object.keys(Synth.PICKS).filter(id => !menu.includes(id)));
     for (const id of ids) {
-      const name = take(id); if (set[id] && set[id].take === name) continue;
-      if (!Synth.METAL[id][name].length) { delete set[id]; continue; } // an empty take is a sound turned off
-      const made = []; made.take = name;
+      const name = Synth.PICKS[id]; if (set[id] || !Synth.METAL[id][name].length) continue; // an empty take is a sound turned off
+      const made = [];
       for (let i = 0; i < (COPIES[id] || 1); i++) { try { made.push(await Synth.render(eng.ac.sampleRate, id, name, song.bpm, song.key)); } catch (e) { /* a sound that fails to build should never stop the game */ } }
-      if (take(id) !== name || !made.length) continue; // another take was asked for while this one was being built
+      if (!made.length) continue;
       set[id] = made;
       if (set === bank && performance.now() - early[id] < 400) play(id); // the click that woke the sound still gets its own
     }
@@ -311,8 +302,6 @@ const { Sfx, Music } = (() => {
     setVolumes(v) { Object.assign(vol, v); levels(); },
     boom(big) { play(big ? 'bigboom' : 'boom'); },
     beamOff() { cut('charge'); cut('beam'); },
-    takes: id => Object.keys(Synth.METAL[id]).filter(n => Synth.METAL[id][n].length), // TEMPORARY, with take below: see `trial`
-    take(id, name) { if (name) retake(id, name); return take(id); },
   };
   for (const id in Synth.PICKS) if (!Sfx[id]) Sfx[id] = () => play(id);
 
